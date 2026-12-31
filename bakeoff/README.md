@@ -2,7 +2,16 @@
 
 A controlled comparison of build variants ("arms") for the stock OXCE
 browser WebAssembly engine, run on public GitHub Actions runners from
-`.github/workflows/wasm-bakeoff.yml` (manual `workflow_dispatch` only).
+`.github/workflows/wasm-bakeoff.yml`.
+
+**Starting a run:** GitHub only registers `workflow_dispatch` for
+workflows on the default branch, and this bake-off lives entirely on the
+`wasm-bakeoff` branch. A run is therefore started by pushing a change to
+the sentinel file `bakeoff/RUN.txt` (the workflow triggers on pushes to
+that path, and only that path). The `workflow_dispatch` trigger is also
+declared, for if the workflow is ever promoted to the default branch;
+there the boot probe is controlled by the `run_boot_test` input, while
+sentinel-push runs always include it.
 
 ## What is being compared
 
