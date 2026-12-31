@@ -34,12 +34,23 @@ tmp1=$(mktemp --suffix=.wasm)
 tmp2=$(mktemp --suffix=.wasm)
 trap 'rm -f "$tmp1" "$tmp2"' EXIT
 
-cmd1=("$wasm_opt" "$input" -Oz "$reorder" --inlining-optimizing \
+# The A0 binary's target-features section was stripped by Emscripten's own
+# post-processing, so wasm-opt must be told the feature set explicitly —
+# these are the same enables Emscripten itself passes to wasm-opt for this
+# recipe. Without them the validator rejects the module's memory.copy /
+# memory.fill (bulk memory) operations, as round-1 run 1 demonstrated.
+features=(--enable-bulk-memory --enable-bulk-memory-opt
+  --enable-call-indirect-overlong --enable-exception-handling
+  --enable-multivalue --enable-mutable-globals
+  --enable-nontrapping-float-to-int --enable-reference-types
+  --enable-sign-ext)
+
+cmd1=("$wasm_opt" "$input" "${features[@]}" -Oz "$reorder" --inlining-optimizing \
   --pass-arg=inlining-optimizing-threshold@25 -o "$tmp1")
 echo "pass 1: ${cmd1[*]}" >> "$log"
 "${cmd1[@]}"
 
-cmd2=("$wasm_opt" "$tmp1" -Oz -o "$tmp2")
+cmd2=("$wasm_opt" "$tmp1" "${features[@]}" -Oz -o "$tmp2")
 echo "pass 2: ${cmd2[*]}" >> "$log"
 "${cmd2[@]}"
 
