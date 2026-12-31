@@ -22,6 +22,14 @@ on:
         description: 'Also run the headless-Chromium boot probe against the A0 output'
         type: boolean
         default: false
+  # GitHub only registers workflow_dispatch for workflows on the default
+  # branch. This bake-off lives entirely on the wasm-bakeoff branch, so a
+  # run is started by pushing a change to the sentinel file bakeoff/RUN.txt
+  # (and only that file). workflow_dispatch above stays for if/when the
+  # workflow is ever promoted to the default branch.
+  push:
+    branches: [wasm-bakeoff]
+    paths: ['bakeoff/RUN.txt']
 
 permissions:
   contents: read
@@ -249,7 +257,7 @@ jobs:
   boot-test:
     name: Boot probe (headless Chromium, A0 output)
     needs: build-baseline
-    if: inputs.run_boot_test
+    if: ${{ github.event_name == 'push' || inputs.run_boot_test }}
     continue-on-error: true
     runs-on: ubuntu-24.04
     timeout-minutes: 45
