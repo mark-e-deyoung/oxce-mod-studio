@@ -1,0 +1,7 @@
+OXCE Wasm bake-off run sentinel.
+
+Pushing a change to this file (and only this file) starts a bake-off run
+on the wasm-bakeoff branch. See bakeoff/README.md.
+
+Run log:
+- round 1: initial run, all arms (A0-A4) + boot probe.
