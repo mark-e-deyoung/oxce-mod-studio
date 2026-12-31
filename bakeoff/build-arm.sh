@@ -30,7 +30,11 @@ if [ "$arm" = A1 ]; then
   # what verification/WAT statistics run against.
   wasm_opt=$(find "$work/build/emsdk/upstream" -name wasm-opt -type f | head -n 1)
   echo "A1 strip via: $wasm_opt"
-  "$wasm_opt" --strip-all "$stock/openxcom.wasm" -o "$stock/openxcom.stripped.wasm"
+  # Binaryen has no --strip-all (that is llvm-strip syntax; run 2 of the
+  # bake-off failed on exactly that). The Binaryen equivalent is the three
+  # section-stripping flags below.
+  "$wasm_opt" --strip-debug --strip-producers --strip-target-features \
+    "$stock/openxcom.wasm" -o "$stock/openxcom.stripped.wasm"
   test -s "$stock/openxcom.stripped.wasm"
 fi
 ls -la "$stock"
