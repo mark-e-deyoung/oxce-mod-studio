@@ -104,6 +104,60 @@ is round-2 work, together with the scripted scenario timing (frame
 performance) and peak-memory measurement under play, which only make
 sense once a menu-reaching boot exists.
 
+## Round-1 results (final: run 52959020467, 2026-12-31)
+
+Four sentinel-push runs were needed; runs 1–3 each exposed one harness
+defect, fixed before the next run (closure incompatibility in A1's
+original definition; wasm-opt feature enables missing at two sites;
+boot-probe staging). The table below is run 4's `bakeoff-results`
+artifact. Baseline noise band: A0's Brotli count across runs 1/2/4 was
+2,776,796 / 2,777,391 / 2,776,315 (±0.04%) — the known build
+non-determinism of this engine.
+
+| Arm | Brotli q11 | Δ vs A0 | Raw | Verdict |
+|---|---|---|---|---|
+| A0 baseline | 2,776,315 | — | 18,501,803 | reference |
+| A1 LTO + link -Os (unstripped) | 2,914,212 | **+4.97%** | 18,468,726 | reject |
+| A1 as shipped (with strip step) | 3,070,424 | **+10.59%** | 18,713,101 | reject |
+| A2 tuned wasm-opt on A0 | 2,769,315 | −0.25% | 17,220,590 (−6.93%) | marginal win |
+| A3 native exceptions | — | — | — | cannot build (below) |
+| A4 +SIMD | 2,771,920 | −0.16% | 18,485,235 | size-neutral |
+
+Findings:
+
+- **A1 loses, twice over.** LTO + link `-Os` cut the function count
+  (16,404 → 12,905) but the merged code compresses worse: +4.97%
+  Brotli. The `--strip-*` post-pass made it worse again (+10.59%
+  total): the production binary carries almost no strippable custom
+  sections, and wasm-opt's re-encode is larger than its input here.
+  The sweep's warning — judge on Brotli, not raw — is now confirmed on
+  this codebase, not just in the literature.
+- **A2 is a real but small win.** Raw size fell 6.93% while Brotli fell
+  only 0.25% (7,000 bytes): most of the raw win is exactly the part
+  Brotli was already compressing away. The tuned pipeline at least
+  avoided the compressed-size *regression* the sweep documented for
+  stock `-Oz --converge` elsewhere. Cost: ~15 minutes of CI
+  post-processing per build.
+- **A3 cannot be built with this toolchain.** Compilation succeeds;
+  the link fails when Emscripten's internal wasm-opt post-processing
+  (the Asyncify pass) aborts with SIGABRT on the `-fwasm-exceptions`
+  module. ASYNCIFY and native Wasm exception handling are incompatible
+  in the Binaryen shipped with Emscripten 4.0.10. A successor arm
+  (round 2 candidate) would pair `-fwasm-exceptions` with `-sJSPI`
+  instead of ASYNCIFY — a bigger recipe change than a flag flip, so it
+  needs its own decision.
+- **A4 is size-neutral** (−0.16% Brotli, ~4× the noise band). Its case
+  would rest on runtime performance, which is NOT_RUN (below).
+- **Boot probe (A0 output, headless Chromium):** factory load
+  ~7–8 ms, Wasm instantiation ~195–219 ms, native main entered and
+  argument/folder setup logged, then the engine stalls on a black
+  canvas with only the bundled stock data — no menu, as expected
+  without the Signal Frontier content staging. JS heap at that point
+  ~292 MB, dominated by the recipe's 256 MiB `INITIAL_MEMORY`.
+  Time-to-menu, frame performance and in-play peak memory remain
+  **NOT_RUN**; the instantiation figure is the one startup number the
+  probe did establish.
+
 ## Round-2 TODOs
 
 - **Module split arm** (deferred from round 1 by design): split the
@@ -116,6 +170,10 @@ sense once a menu-reaching boot exists.
   boot job so the probe reaches the menu; then add time-to-menu, a
   scripted deterministic scenario for frame timing, and peak-memory
   capture for every arm, not just A0.
+- **A3 successor (JSPI)**: `-fwasm-exceptions` with `-sJSPI` in place of
+  `-sASYNCIFY=1`, per the round-1 link failure above. Changes the
+  engine's suspension mechanism, so it needs a deliberate decision and
+  a boot check, not just a flag flip.
 - **Feature/subsystem trimming** at the source level (the other large
   size lever from the research sweep) — needs a deliberate decision
   about which engine facilities the web build can drop.
