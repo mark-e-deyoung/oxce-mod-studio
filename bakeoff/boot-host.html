@@ -1,0 +1,67 @@
+<!doctype html><meta charset="utf-8"><title>OXCE bake-off boot probe</title>
+<style>body{margin:8px;font:14px system-ui}canvas{display:block;width:640px;height:400px;image-rendering:pixelated;background:black}pre{max-height:240px;overflow:auto}</style>
+<canvas id="canvas" width="640" height="400" tabindex="0"></canvas><pre id="log"></pre>
+<script type="module">
+// Bake-off boot probe host. Loads the stock engine factory the way the
+// production runtime does (createOpenXcom, noInitialRun, preRun FS setup,
+// callMain with -data/-user/-config), but with ONLY the engine's own
+// bundled data (bin/common + bin/standard from the pinned source tree)
+// staged under /runtime/data and no mod activated. How far the engine
+// gets — and the exact error if it stops — is the evidence this probe
+// exists to collect. boot-test.mjs reads globalThis.__probe.
+globalThis.__probe = { stage: 'init', log: [], failure: null, exit: null,
+                       factoryMs: null, instantiateMs: null, mainMs: null };
+const t0 = performance.now();
+const log = (s) => { __probe.log.push(String(s)); document.querySelector('#log').textContent = __probe.log.join('\n'); };
+try {
+  const manifest = await (await fetch('./boot-input.json')).json();
+  const files = [];
+  for (const f of manifest.files) {
+    const bytes = new Uint8Array(await (await fetch('./' + f.url)).arrayBuffer());
+    if (bytes.length !== f.size) throw Error('staged file size differs: ' + f.path);
+    files.push({ path: f.path, bytes });
+  }
+  __probe.stage = 'files-fetched';
+  const tFactory = performance.now();
+  const { default: createOpenXcom } = await import('./stock/openxcom.mjs');
+  __probe.factoryMs = performance.now() - tFactory;
+  __probe.stage = 'factory-loaded';
+  const tInst = performance.now();
+  const runtime = await createOpenXcom({
+    canvas: document.querySelector('#canvas'),
+    noInitialRun: true,
+    locateFile: (p) => new URL('./stock/' + p, location.href).href,
+    print: log, printErr: (s) => log('stderr: ' + s),
+    preRun: [(m) => {
+      if (!m.FS || !m.ENV) throw Error('FS/ENV unavailable before native main');
+      for (const p of ['/runtime/data', '/runtime/user', '/runtime/config']) m.FS.mkdirTree(p);
+      for (const f of files) {
+        const path = '/runtime/' + f.path;
+        m.FS.mkdirTree(path.slice(0, path.lastIndexOf('/')));
+        m.FS.writeFile(path, f.bytes);
+      }
+      m.FS.writeFile('/runtime/config/options.cfg',
+        'options:\n  playIntro: false\n  displayWidth: 640\n  displayHeight: 400\n  fullscreen: false\n');
+      m.ENV.LANG = 'en_US.UTF-8';
+    }],
+    onExit: (code) => { __probe.exit = code; },
+    onAbort: (e) => { __probe.failure = String(e); },
+  });
+  __probe.instantiateMs = performance.now() - tInst;
+  __probe.stage = 'instantiated';
+  const tMain = performance.now();
+  try {
+    runtime.callMain(['-data', '/runtime/data/', '-user', '/runtime/user/', '-config', '/runtime/config/']);
+    __probe.stage = 'main-running-or-returned';
+  } catch (e) {
+    if (__probe.exit === null) __probe.failure = String(e);
+    __probe.stage = 'main-threw';
+  }
+  __probe.mainMs = performance.now() - tMain;
+  __probe.wallMs = performance.now() - t0;
+} catch (e) {
+  __probe.failure = String(e);
+  __probe.stage = 'host-error';
+  log(__probe.failure);
+}
+</script>
