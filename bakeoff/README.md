@@ -1,0 +1,125 @@
+# OXCE Wasm bake-off
+
+A controlled comparison of build variants ("arms") for the stock OXCE
+browser WebAssembly engine, run on public GitHub Actions runners from
+`.github/workflows/wasm-bakeoff.yml` (manual `workflow_dispatch` only).
+
+## What is being compared
+
+Every arm builds the same pinned engine with the same pinned toolchain:
+
+- engine: `MeridianOXC/OpenXcom` at `668880bb756852f0734cfe92e438e400080a2f4d`
+  (the OXCE 8.6.5 pin; this is the stock variant of the production recipe —
+  the ModLab overlay variant is the same engine plus six overlay files and
+  is out of scope for round 1 so the arms stay comparable)
+- toolchain: Emscripten **4.0.10**, via `emscripten-core/emsdk` at
+  `62a853cd3b3134398ce85cde8bb5cbb2ef0194cb`
+- recipe: this repository's `rdte/browser-runtime/build-abi.sh` and
+  `build-engine.sh`, unchanged. Dependencies (SDL12-compat, SDL_mixer,
+  SDL_image, SDL_gfx, Emscripten ports for libpng/libjpeg/zlib/ogg/vorbis)
+  are fetched by those scripts at their own pins.
+
+Arms change **flags only**. `bakeoff/patch_adapter.py` applies each arm's
+changes to a throwaway copy of `rdte/browser-runtime`, with every change
+anchored on an exact string from the recipe; if an anchor is missing the
+arm fails closed rather than silently building the baseline. The patch
+report for each arm is recorded in its results.
+
+## Metrics and the judging rule
+
+The four metrics are (1) download size, (2) startup time to a playable
+menu, (3) runtime frame performance, (4) peak memory.
+
+**Size is judged Brotli-first.** The primary size number is the
+Brotli quality-11 byte count of the `.wasm`; raw and gzip-9 bytes are
+recorded as secondary metrics and never decide an arm on their own.
+Measured cases exist (in other codebases) where an optimizer shrank the
+raw module by 11–24% while *increasing* the Brotli download by up to
+~20% — an arm that wins on raw bytes and loses on Brotli is a regression,
+not a win. JS glue bytes are reported alongside.
+
+Round 1 measures size and verification for all arms. Startup, frame
+performance and peak memory are **NOT_RUN** in round 1 — see "Boot/perf
+harness" below.
+
+## Verification stack
+
+Byte-equality is never used: this engine's Wasm output hashes differ
+between functionally identical builds. Instead, every arm must pass
+**structural** verification (`bakeoff/verify.py`):
+
+1. `wasm-validate` (WABT) accepts the module, and
+2. structural statistics — section sizes and type/import/function/table/
+   memory/global/export/element/code/data counts — are recorded and
+   diffed against the A0 baseline in the combined results (the
+   "WAT-diff" column). Deltas are reported, not hidden: an arm that
+   legitimately inlines or reorders will show count/size deltas, and the
+   diff is how a human confirms they are the expected kind.
+
+## Round-1 arms
+
+| Arm | What changes |
+|---|---|
+| **A0** baseline | Today's recipe, unchanged. |
+| **A1** mixed-level | `-flto` at compile and link, link at `-Os`, `--closure 1` on the JS glue, plus a `--strip-all` stripped binary (the unstripped binary is kept and used for verification/WAT statistics; the table's headline sizes for A1 are the stripped candidate). Recorded form: *link-level only* — per-file hot/cold optimization levels are not applied, because the engine builds as one CMake target set and per-file flags would require rewriting `src/CMakeLists.txt`. |
+| **A2** tuned wasm-opt | Post-processing of the exact A0 binary, no recompile: Binaryen `-Oz` with function reordering for compressibility (`--reorder-functions-by-name`, falling back to `--reorder-functions` if the bundled Binaryen lacks it) and the optimizing inliner at an adjusted threshold (`--pass-arg=inlining-optimizing-threshold@25`), then a second `-Oz` pass. Exact commands are in the arm's `wasmopt.log`. Judged on Brotli. |
+| **A3** native exceptions | `-fwasm-exceptions` replaces `-fexceptions` at all three recipe sites (dependency compile, engine compile, engine link). The baseline's exception mode, for the record, is Emscripten's JS-emulated `-fexceptions`. |
+| **A4** SIMD | Baseline plus `-msimd128` at dependency compile, engine compile and link. |
+
+Each arm uploads a `results-<arm>.json`; the `combine` job merges them
+into a single `results.json` + `results.md` (the `bakeoff-results`
+artifact), Brotli column first. An arm whose build fails appears in the
+table as `BUILD_FAILED` with a pointer to its job log.
+
+## Boot/perf harness — status: NOT_RUN in round 1
+
+`bakeoff/boot-test.mjs` + `bakeoff/boot-host.html` implement a headless
+Chromium probe: they stage one arm's stock output with only the engine's
+own bundled data, load the real factory (`createOpenXcom`), call native
+main, and record how far startup gets (factory load, instantiation, main,
+first canvas content, engine log, exit/failure, JS heap figures). The
+`boot-test` workflow job runs it against the A0 output when the
+`run_boot_test` dispatch input is enabled; it is `continue-on-error` and
+never gates the size results.
+
+What it does **not** yet do, and why the startup/frame/memory metrics are
+NOT_RUN rather than measured badly: a boot that reaches the playable menu
+needs the Signal Frontier game content staged the way the production
+replay does it — the content build in `rdte/runtime-host/build-content.mjs`
+producing the staged archive and pipeline receipt that
+`rdte/browser-runtime/stage-smoke.py` consumes, in front of
+`rdte/browser-runtime/engine-smoke.html`. The probe's stock-data-only
+staging is expected to stop at the engine's data checks; its job is to
+record exactly where. Wiring the full content staging into the bake-off
+is round-2 work, together with the scripted scenario timing (frame
+performance) and peak-memory measurement under play, which only make
+sense once a menu-reaching boot exists.
+
+## Round-2 TODOs
+
+- **Module split arm** (deferred from round 1 by design): split the
+  module so the menu/Geoscape code is the primary download and the
+  Battlescape code is a deferred secondary module (build-time call-graph
+  rules, Adobe-style), and measure time-to-playable-menu. Highest-risk
+  arm in the catalog: indirect/virtual-call misses can defer functions
+  that startup actually reaches, so it needs the boot harness first.
+- **Boot/perf wiring**: stage the Signal Frontier content build into the
+  boot job so the probe reaches the menu; then add time-to-menu, a
+  scripted deterministic scenario for frame timing, and peak-memory
+  capture for every arm, not just A0.
+- **Feature/subsystem trimming** at the source level (the other large
+  size lever from the research sweep) — needs a deliberate decision
+  about which engine facilities the web build can drop.
+- Re-run A2's pipeline against the round-1 winner instead of A0 if a
+  compile arm beats the baseline on Brotli.
+
+## Provenance
+
+The arm set and the Brotli-first rule come from the December 2026
+multilingual research sweep on Wasm optimization/minimization and
+translation-based verification for this engine (ranked technique catalog:
+delivery compression and caching, mixed-level + LTO builds, tuned
+wasm-opt judged on compressed size, module splitting, native
+exceptions). Techniques the sweep rejected for this workload — memory64,
+threads, Wasm GC, profile-guided optimization — are deliberately not
+arms.
