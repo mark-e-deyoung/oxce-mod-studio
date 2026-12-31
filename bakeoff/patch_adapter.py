@@ -39,7 +39,14 @@ ARMS = {
     "A1": {
         "description": (
             "Mixed-level: -flto at compile and link, link at -Os, "
-            "--closure 1 on the JS glue, stripped binary produced alongside."
+            "stripped binary produced alongside. (--closure 1 was part of "
+            "the original arm definition and was REMOVED after round-1 "
+            "run 1: the link failed in the Closure compiler with "
+            "JSC_UNDEFINED_VARIABLE errors for `allocate` and "
+            "`ALLOC_NORMAL` referenced by the generated glue at "
+            "openxcom.jso1.js:9239 — the recipe's JS is not closure-clean "
+            "under Emscripten 4.0.10, and fixing that is a code change, "
+            "not a flag change.)"
         ),
         "engine": [
             (E1, 'flags=(-O2 -flto -fexceptions -I"$deps/include/SDL" -include "$deps/sdl12-prefix.h")',
@@ -52,8 +59,8 @@ ARMS = {
              "engine C compile flags: add -flto"),
             (P2, 'set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -include ${OXCE_DEPS}/sdl12-prefix.h -fexceptions -flto")',
              "engine C++ compile flags: add -flto"),
-            (P3, ' -Os -flto -fexceptions --closure 1 -sUSE_SDL=2',
-             "engine link: -O2 -> -Os, add -flto and --closure 1"),
+            (P3, ' -Os -flto -fexceptions -sUSE_SDL=2',
+             "engine link: -O2 -> -Os, add -flto (--closure 1 removed; see arm description)"),
         ],
         "form": (
             "link-level form: per-file hot/cold optimization levels are NOT "
