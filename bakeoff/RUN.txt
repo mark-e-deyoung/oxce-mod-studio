@@ -5,3 +5,8 @@ on the wasm-bakeoff branch. See bakeoff/README.md.
 
 Run log:
 - round 1: initial run, all arms (A0-A4) + boot probe.
+- round 1, run 2: fixes — A1 without --closure 1 (closure errors on the
+  recipe's glue, see README), A2 wasm-opt with the recipe's explicit
+  feature enables (validator rejected bulk-memory ops without them),
+  boot probe staging copies the full dist tree (run 1 copied only the
+  engine files, so staged data 404'd).
