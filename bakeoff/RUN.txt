@@ -10,3 +10,8 @@ Run log:
   feature enables (validator rejected bulk-memory ops without them),
   boot probe staging copies the full dist tree (run 1 copied only the
   engine files, so staged data 404'd).
+- round 1, run 3: fixes — A1 strip step uses Binaryen's
+  --strip-debug/--strip-producers/--strip-target-features (wasm-opt has
+  no --strip-all; run 2's A1 build itself succeeded and only the strip
+  step failed), boot probe status no longer counts the alpha channel as
+  rendered content (run 2's screenshot showed a black canvas).
