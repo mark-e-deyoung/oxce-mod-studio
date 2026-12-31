@@ -12,7 +12,7 @@
 // Usage: node boot-test.mjs <stock-dist-dir> <evidence-dir>
 // Requires: playwright (chromium) installed by the workflow job.
 import { createServer } from 'node:http';
-import { readFile, writeFile, mkdir, readdir, stat, copyFile } from 'node:fs/promises';
+import { readFile, writeFile, mkdir, readdir, stat, copyFile, cp } from 'node:fs/promises';
 import { join, extname, relative } from 'node:path';
 import { chromium } from 'playwright';
 
@@ -25,9 +25,10 @@ await mkdir(evidenceDir, { recursive: true });
 // data files listed in boot-input.json (paths relative to /runtime/).
 const serve = join(evidenceDir, 'serve');
 await mkdir(join(serve, 'stock'), { recursive: true });
-for (const name of ['openxcom.wasm', 'openxcom.mjs']) {
-  await copyFile(join(distDir, name), join(serve, 'stock', name));
-}
+// Copy the WHOLE dist tree (engine binary, glue and data/) into the serve
+// root — round-1 run 1 copied only the two engine files, so every data
+// file in the manifest 404'd and the probe stopped at its size check.
+await cp(distDir, join(serve, 'stock'), { recursive: true });
 await copyFile(new URL('./boot-host.html', import.meta.url).pathname, join(serve, 'index.html'));
 const entries = [];
 async function walk(base, prefix) {
