@@ -77,13 +77,21 @@ try {
     if (!g) return null;
     const px = new Uint8Array(4 * 64);
     g.readPixels(0, 0, 8, 8, g.RGBA, g.UNSIGNED_BYTE, px);
-    return { nonZeroBytes: px.filter((b) => b !== 0).length };
+    // Count colour bytes only: the alpha channel reads back 255 on an
+    // uncleared buffer and would fake a "rendered" signal (run 2 did
+    // exactly that — the screenshot showed a black canvas).
+    let colourBytes = 0;
+    for (let i = 0; i < px.length; i += 4) {
+      if (px[i] !== 0 || px[i + 1] !== 0 || px[i + 2] !== 0) colourBytes += 3;
+    }
+    return { colourBytes };
   });
   result.canvas = pixels;
   await page.screenshot({ path: join(evidenceDir, 'boot.png') });
-  result.status = result.probe && result.probe.stage === 'main-running-or-returned' && !result.probe.failure
-    ? 'ENGINE_MAIN_RUNNING'
-    : 'ENGINE_STOPPED_OR_HOST_ERROR';
+  const mainEntered = result.probe && result.probe.stage === 'main-running-or-returned' && !result.probe.failure;
+  result.status = !mainEntered
+    ? 'ENGINE_STOPPED_OR_HOST_ERROR'
+    : (pixels && pixels.colourBytes > 0 ? 'ENGINE_RENDERING' : 'MAIN_ENTERED_NO_FRAME');
 } catch (e) {
   result.status = 'HARNESS_ERROR';
   result.errors.push(String(e));
