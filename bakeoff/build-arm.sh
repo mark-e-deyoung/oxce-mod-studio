@@ -32,8 +32,16 @@ if [ "$arm" = A1 ]; then
   echo "A1 strip via: $wasm_opt"
   # Binaryen has no --strip-all (that is llvm-strip syntax; run 2 of the
   # bake-off failed on exactly that). The Binaryen equivalent is the three
-  # section-stripping flags below.
-  "$wasm_opt" --strip-debug --strip-producers --strip-target-features \
+  # section-stripping flags below. The explicit feature enables are the
+  # ones Emscripten itself uses for this recipe: without them wasm-opt
+  # loads the module as MVP and its validator rejects the module's own
+  # trunc_sat / bulk-memory instructions (run 3 failed on exactly that).
+  "$wasm_opt" --enable-bulk-memory --enable-bulk-memory-opt \
+    --enable-call-indirect-overlong --enable-exception-handling \
+    --enable-multivalue --enable-mutable-globals \
+    --enable-nontrapping-float-to-int --enable-reference-types \
+    --enable-sign-ext \
+    --strip-debug --strip-producers --strip-target-features \
     "$stock/openxcom.wasm" -o "$stock/openxcom.stripped.wasm"
   test -s "$stock/openxcom.stripped.wasm"
 fi
