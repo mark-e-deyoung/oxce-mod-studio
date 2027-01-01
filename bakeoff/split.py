@@ -509,6 +509,16 @@ def main():
     if not defer:
         return fail("classification deferred zero functions; a split with "
                     "an empty secondary is not a split")
+    # wasm-split names its placeholder imports by the deferred
+    # function's index in the unsplit module (verified on the round-3
+    # run 1 primary: module 'placeholder', 6,232 imports named '45',
+    # '146', ...). Recording the index -> name map for every deferred
+    # function lets a placeholder named by the split host's guard (the
+    # lazy pass found '19070' called during menu boot) be identified
+    # without the 176 MB unsplit module.
+    report["deferredFunctions"] = {
+        str(i): (label(i) or names[i]) for i in sorted(defer)
+    }
     kept_named = [i for i in sorted(keep) if i in names]
     initial_funcs = sorted(spelling(i) for i in kept_named)
     report["symbolmap"]["keepEntriesFromSymbolmap"] = sum(

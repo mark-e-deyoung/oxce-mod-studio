@@ -159,14 +159,21 @@ def verdict(arm_id, arm, perf, base_perf, base_arm):
             unloaded = ((lazy.get("splitLazy") or {})
                         .get("stubCallsWhileUnloaded") or [])
             od = lazy.get("onDemandLoad") or {}
-            notes.append(f"lazy: menu cold {secs(lazy.get('menuColdMs'))}, "
-                         f"Geoscape {secs(lazy.get('timeToGeoscapeMs'))}, "
-                         f"placeholder calls while unloaded: {len(unloaded)}, "
-                         f"on-demand load "
+            note = (f"lazy: menu cold {secs(lazy.get('menuColdMs'))}, "
+                    f"Geoscape {secs(lazy.get('timeToGeoscapeMs'))}, "
+                    f"placeholder calls while unloaded: {len(unloaded)}")
+            if unloaded:
+                note += (f" (first: {[u.get('name') for u in unloaded[:3]]}; "
+                         "a deferred function is startup-reachable, so a "
+                         "never-pre-loaded secondary cannot boot this "
+                         "curation)")
+            if lazy.get("scenarioReached"):
+                note += (f", on-demand load "
                          f"{'ok' if od.get('ok') else 'FAILED'} "
                          f"(fetch {od.get('fetchMs')}, fetch+compile "
                          f"{od.get('fetchAndCompileMs')}, +instantiate "
                          f"{od.get('instantiateMs')} ms)")
+            notes.append(note)
     return "; ".join(notes) if notes else "built and boot-measured"
 
 
@@ -269,6 +276,16 @@ def main():
             lazy = perf.get("lazy")
             if lazy:
                 detail.append(f"- lazy pass: {json.dumps(lazy)[:1200]}")
+                unloaded = ((lazy.get("splitLazy") or {})
+                            .get("stubCallsWhileUnloaded") or [])
+                deferred_map = split.get("deferredFunctions") or {}
+                for u in unloaded[:5]:
+                    nm = (u.get("name") or "").rsplit(".", 1)[-1]
+                    if nm in deferred_map:
+                        detail.append(
+                            f"- lazy blocker identified: placeholder "
+                            f"{u.get('name')} is deferred function "
+                            f"{deferred_map[nm]}")
             for phase in ("cold", "warm"):
                 entry = menu.get(phase) or {}
                 if entry.get("failure"):

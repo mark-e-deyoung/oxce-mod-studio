@@ -578,7 +578,16 @@ try {
           return { ok: true, ...rec };
         } catch (e) { return { ok: false, error: String(e) }; }
       }).catch((e) => ({ ok: false, error: String(e) }));
-      lazy.splitLazy = await lazyScen.page.evaluate(
+    }
+    // The lazy record is evidence even — especially — when a boot
+    // failed: a placeholder call while unloaded aborts the engine, and
+    // __splitLazy on the failed page names the placeholder and its
+    // timing. (Round-3 run 1 lost this record by reading it only on
+    // the success path.) Read from the scenario page first, then the
+    // menu page; an aborted page still answers evaluate.
+    for (const p of [lazyScen.page, lazyMenu.page]) {
+      if (lazy.splitLazy) break;
+      lazy.splitLazy = await p.evaluate(
         () => globalThis.__splitLazy).catch(() => null);
     }
     result.lazy = lazy;
