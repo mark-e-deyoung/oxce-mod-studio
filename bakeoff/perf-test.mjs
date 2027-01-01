@@ -207,6 +207,19 @@ async function bootOnce(context, mode, label, timeoutMs = 240000) {
     }
   } catch (e) {
     evidence.failure = evidence.failure || String(e);
+    // Diagnosability: a boot that never enables #start otherwise
+    // reports only the Playwright timeout, and the page's own failure
+    // record is lost (round-2 run 2 cost a full run to this blind
+    // spot). Capture whatever the page recorded before giving up.
+    evidence.pageDiag = await page.evaluate(() => ({
+      failure: globalThis.__failure ?? null,
+      exit: globalThis.__exit ?? null,
+      outputTail: (globalThis.__output || []).slice(-25),
+      startDisabled: document.querySelector('#start')?.disabled ?? null,
+    })).catch((err) => ({ evaluateError: String(err) }));
+    if (evidence.pageDiag.failure) {
+      evidence.failure = `${evidence.failure} | page failure: ${evidence.pageDiag.failure}`;
+    }
   }
   evidence.page = page;
   return evidence;

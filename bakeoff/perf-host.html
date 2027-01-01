@@ -43,7 +43,11 @@ try{
  }
  globalThis.__runtime=await createOpenXcom({canvas:document.querySelector('#canvas'),noInitialRun:true,wasmBinary:wasm,
   instantiateWasm:(imports,successCallback)=>{
-   WebAssembly.instantiate(wasm,imports).then(instance=>{
+   // WebAssembly.instantiate on BYTES resolves to {module, instance};
+   // the glue's successCallback expects the instance itself. Passing
+   // the pair object was the round-2 run 2 defect: the factory promise
+   // never resolved and #start stayed disabled for every arm.
+   WebAssembly.instantiate(wasm,imports).then(({instance})=>{
     globalThis.__wasmInstance=instance;
     successCallback(instance);
    },e=>{globalThis.__failure=String(e)});

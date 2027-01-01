@@ -126,8 +126,15 @@ def parse_name_section(data):
     return {}
 
 
-CALL_RE = re.compile(r"\((?:call|return_call)\s+(\$[^\s()]+|\d+)")
-REF_FUNC_RE = re.compile(r"\(ref\.func\s+(\$[^\s()]+|\d+)")
+# wasm2wat's default output is FLAT (unfolded): instructions appear as
+# bare lines ("call $name"), not "(call $name)" forms. The round-2
+# run 2 parse required the parenthesised form and therefore found
+# zero call edges in a 26,909-function module. Both patterns below
+# accept a bare instruction or the folded "(call ..." form; the \s+
+# after the mnemonic keeps call_indirect / return_call_indirect from
+# matching (their next character is "_", not whitespace).
+CALL_RE = re.compile(r"(?:\(|\s)(?:call|return_call)\s+(\$[^\s()]+|\d+)")
+REF_FUNC_RE = re.compile(r"(?:\(|\s)ref\.func\s+(\$[^\s()]+|\d+)")
 FUNC_NAME_RE = re.compile(r"\(func\s+(?:\(\;\d+\;\)\s*)?(\$[^\s()]+)?")
 EXPORT_FUNC_RE = re.compile(r"\(func\s+(\$[^\s()]+|\d+)\s*\)")
 ELEM_OFFSET_RE = re.compile(r"\(i32\.const\s+-?\d+\)")
@@ -368,17 +375,23 @@ def main():
         "edges": sum(len(v) for v in edges.values()),
         **diag,
     }
-    if func_count <= 0 or abs(func_count - len(names)) > max(64, func_count // 20):
-        # The WAT parse and the name section disagree materially; the
-        # graph cannot be trusted for reachability. Fall back to the
-        # conservative split: defer only candidates that are neither
-        # exported nor address-taken. Placeholder forwarding in the host
-        # keeps even a wrong guess functionally safe; the fallback is
-        # recorded, not hidden.
+    total_edges = sum(len(v) for v in edges.values())
+    report["graph"]["nameSectionSamples"] = [names[i] for i in sorted(names)[:5]]
+    if (func_count <= 0
+            or abs(func_count - len(names)) > max(64, func_count // 20)
+            or (total_edges == 0 and func_count > 1000)):
+        # The WAT parse and the name section disagree materially, or
+        # the call graph came back empty for a large module (the
+        # round-2 run 2 flat-WAT defect): the graph cannot be trusted
+        # for reachability. Fall back to the conservative split: defer
+        # only candidates that are neither exported nor address-taken.
+        # Placeholder forwarding in the host keeps even a wrong guess
+        # functionally safe; the fallback is recorded, not hidden.
         report["graph"]["fallback"] = (
-            "WAT call-graph parse disagrees with the name section "
-            f"(watFunctions={func_count}, namedFunctions={len(names)}); "
-            "reachability not used, conservative deferral applied")
+            "call graph untrustworthy "
+            f"(watFunctions={func_count}, namedFunctions={len(names)}, "
+            f"edges={total_edges}); reachability not used, "
+            "conservative deferral applied")
         edges = {}
     wat.unlink(missing_ok=True)
 
@@ -446,6 +459,15 @@ def main():
         return fail(f"wasm-split ({list_flag} @{list_file.name}) failed: "
                     f"{proc.stderr.strip()[-400:]}")
     report["wasmSplitStderrTail"] = proc.stderr.strip()[-500:]
+    missing = re.findall(r"function (.+?) does not exist",
+                         proc.stderr or "")
+    report["wasmSplitMissingNameWarnings"] = {
+        "count": len(missing), "samples": missing[:5],
+        "note": ("keep-list names wasm-split could not find in the "
+                 "module; those functions are NOT kept in the primary "
+                 "whatever the list said. Zero is expected: the list "
+                 "is built from the module's own name section."),
+    }
 
     # --- strip both outputs ---------------------------------------------------
     primary = work / "primary.wasm"

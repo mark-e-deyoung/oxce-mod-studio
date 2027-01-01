@@ -59,22 +59,22 @@ try{
    (async()=>{
     try{
      const primaryModule=await WebAssembly.compile(wasm);
+     // Stub installation is per import FIELD, not per module: the
+     // round-2 run 2 host only stubbed modules the glue did not
+     // provide at all, so a placeholder living in a module the glue
+     // DOES provide (e.g. env) would have failed instantiation with a
+     // LinkError. Every import the glue leaves undefined gets a
+     // recording stub that forwards to the secondary's export.
      for(const imp of WebAssembly.Module.imports(primaryModule)){
-      if(!(imp.module in imports)){
-       const stubs={};
-       imports[imp.module]=new Proxy(stubs,{get:(t,name)=>{
-        if(typeof name!=='string')return undefined;
-        if(!(name in t)){
-         t[name]=(...a)=>{
-          globalThis.__splitStubCalls.push(imp.module+'.'+name);
-          const sec=globalThis.__splitSecondary;
-          const fn=sec&&sec.instance.exports[name];
-          if(!fn)throw Error('split placeholder called before secondary load: '+name);
-          return fn(...a);
-         };
-        }
-        return t[name];
-       }});
+      const bag=imports[imp.module]||(imports[imp.module]={});
+      if(bag[imp.name]===undefined){
+       bag[imp.name]=(...a)=>{
+        globalThis.__splitStubCalls.push(imp.module+'.'+imp.name);
+        const sec=globalThis.__splitSecondary;
+        const fn=sec&&sec.instance.exports[imp.name];
+        if(!fn)throw Error('split placeholder called before secondary load: '+imp.name);
+        return fn(...a);
+       };
       }
      }
      const primary=await WebAssembly.instantiate(primaryModule,imports);
