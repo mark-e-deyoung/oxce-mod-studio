@@ -204,6 +204,63 @@ ARMS = {
         ],
         "form": "baseline + -g at engine compile/link; splitting happens in bakeoff/split.py after the build",
     },
+    "A9": {
+        "description": (
+            "Round 3 (R3-1): the combined arm. A7's recipe (JSPI + "
+            "native Wasm exceptions, Asyncify removed) plus A5's "
+            "memory settings (128 MiB initial memory with growth). "
+            "The two patch sets touch disjoint substrings of the same "
+            "injected link line, so they compose without overlap. The "
+            "hypothesis under test: A7's -31.14% Brotli win and A5's "
+            "-44% peak-memory win hold at the same time. "
+            "Evidence-only like A7: production adoption of JSPI is a "
+            "separate owner decision that has not been made."
+        ),
+        "engine": [
+            (E1, 'flags=(-O2 -fwasm-exceptions -I"$deps/include/SDL" -include "$deps/sdl12-prefix.h")',
+             "dependency compile: -fexceptions -> -fwasm-exceptions"),
+        ],
+        "adapt": [
+            (P1, 'set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -include ${OXCE_DEPS}/sdl12-prefix.h -fwasm-exceptions")',
+             "engine C compile flags: -fexceptions -> -fwasm-exceptions"),
+            (P2, 'set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -include ${OXCE_DEPS}/sdl12-prefix.h -fwasm-exceptions")',
+             "engine C++ compile flags: -fexceptions -> -fwasm-exceptions"),
+            (P3, ' -O2 -fwasm-exceptions -sUSE_SDL=2',
+             "engine link: -fexceptions -> -fwasm-exceptions"),
+            (P_ASYNC, '-sJSPI=1',
+             "engine link: ASYNCIFY=1 + ASYNCIFY_STACK_SIZE removed, JSPI=1 added"),
+            (P_MEM, '-sINITIAL_MEMORY=134217728 -sALLOW_MEMORY_GROWTH=1',
+             "engine link: INITIAL_MEMORY 256 MiB -> 128 MiB, add ALLOW_MEMORY_GROWTH=1 (the A5 setting)"),
+        ],
+        "form": "A7's flag substitutions plus A5's single link-line memory substitution",
+    },
+    "A8b": {
+        "description": (
+            "Round 3 (R3-2): the A8 split build, recipe unchanged "
+            "(baseline + -g). The round-3 change is not in the build "
+            "flags but in bakeoff/split.py: the wasm-split keep list "
+            "is now driven by `wasm-opt --symbolmap` spellings "
+            "(Binaryen's escaped internal names, e.g. "
+            "'\\28anonymous\\20namespace\\29::...') instead of the raw "
+            "demangled name-section strings, which wasm-split could "
+            "not find in the module (round 2: 16,744 of 20,095 keep "
+            "entries reported 'does not exist', so most of the "
+            "intended curation silently did not happen)."
+        ),
+        "engine": [
+            (E2, "-DCMAKE_C_FLAGS_RELEASE='-O2 -DNDEBUG -g' -DCMAKE_CXX_FLAGS_RELEASE='-O2 -DNDEBUG -g'",
+             "engine compile: add -g (name section for wasm-split)"),
+        ],
+        "adapt": [
+            (P1, 'set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -include ${OXCE_DEPS}/sdl12-prefix.h -fexceptions -g")',
+             "engine C compile flags: add -g"),
+            (P2, 'set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -include ${OXCE_DEPS}/sdl12-prefix.h -fexceptions -g")',
+             "engine C++ compile flags: add -g"),
+            (P3, ' -O2 -g -fexceptions -sUSE_SDL=2',
+             "engine link: add -g"),
+        ],
+        "form": "identical patches to A8; the fix is in split.py's keep-list generation",
+    },
 }
 
 

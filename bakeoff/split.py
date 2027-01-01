@@ -35,9 +35,25 @@ every placeholder call made during boot as a guard finding. The keep
 list decides how much is deferred, not whether the program works.
 
 Usage: split.py --dist <stock-dist> --emsdk <emsdk-dir> --work <dir>
-                --report <report.json>
+                --report <report.json> [--arm A8]
 Exits non-zero (after writing the report) if the split cannot be
 produced; build-arm.sh turns that into a SPLIT_NOT_RUN results stub.
+
+Round 3 (R3-2) change: the keep list is emitted in Binaryen's own
+spellings, taken from `wasm-opt --symbolmap`. The module's name section
+carries demangled C++ names with spaces and parentheses (e.g.
+"(anonymous namespace)::BumpPointerAllocator::allocate(unsigned
+long)"), and wasm-split looks keep-list entries up under Binaryen's
+internal names, which escape such characters ("\\28anonymous
+\\20namespace\\29::BumpPointerAllocator::allocate\\28unsigned
+\\20long\\29"). Round 2 fed the raw name-section strings, so 16,744 of
+20,095 keep entries were reported "does not exist" and the intended
+curation silently did not happen (the split still worked, because
+placeholder forwarding makes a wrong split safe, just badly curated).
+Verified on a hand-built module against Binaryen 123 before this
+change: raw spellings reproduce the "does not exist" warning, symbolmap
+spellings are accepted with no warnings. Classification still uses the
+name section + c++filt; only the emitted spellings change.
 """
 import argparse
 import hashlib
@@ -288,12 +304,13 @@ def main():
     ap.add_argument("--emsdk", required=True)
     ap.add_argument("--work", required=True)
     ap.add_argument("--report", required=True)
+    ap.add_argument("--arm", default="A8")
     args = ap.parse_args()
 
     dist = Path(args.dist)
     work = Path(args.work)
     work.mkdir(parents=True, exist_ok=True)
-    report = {"arm": "A8", "status": "SPLIT_NOT_RUN", "blocker": None}
+    report = {"arm": args.arm, "status": "SPLIT_NOT_RUN", "blocker": None}
 
     def fail(reason):
         report["blocker"] = reason
@@ -408,6 +425,47 @@ def main():
         edges = {}
     wat.unlink(missing_ok=True)
 
+    # --- Binaryen spellings (round 3, R3-2) ----------------------------------
+    # wasm-split matches keep-list entries against Binaryen's internal
+    # function names, which escape characters the demangled name
+    # section uses literally (spaces, parentheses, commas). The
+    # authoritative source of those spellings is Binaryen itself:
+    # `wasm-opt --symbolmap` writes "index:name" lines using them.
+    # Classification below still works on name-section/demangled
+    # names; only the list emitted to wasm-split changes language.
+    binaryen_names = {}
+    symbolmap_path = work / "symbolmap.txt"
+    proc = run([str(wasm_opt)] + FEATURE_FLAGS +
+               [str(wasm_path), "-o", str(work / "symbolmap-probe.wasm"),
+                f"--symbolmap={symbolmap_path}"])
+    symbolmap_error = None
+    if proc.returncode != 0:
+        symbolmap_error = (proc.stderr or "").strip()[-300:]
+    elif symbolmap_path.exists():
+        for line in symbolmap_path.read_text(errors="replace").splitlines():
+            idx_str, sep, nm = line.partition(":")
+            if sep and idx_str.isdigit():
+                binaryen_names[int(idx_str)] = nm
+    covered = sum(1 for i in names if i in binaryen_names)
+    symbolmap_used = bool(binaryen_names) and covered >= (len(names) * 9) // 10
+    report["symbolmap"] = {
+        "entries": len(binaryen_names),
+        "namedFunctions": len(names),
+        "namedCovered": covered,
+        "used": symbolmap_used,
+        "error": symbolmap_error,
+        "note": ("keep-list spellings come from this map when 'used' "
+                 "is true; otherwise the raw name-section spellings "
+                 "are emitted and wasm-split's missing-name warnings "
+                 "will show the round-2 failure mode again"),
+    }
+    (work / "symbolmap-probe.wasm").unlink(missing_ok=True)
+
+    def spelling(idx):
+        if symbolmap_used and idx in binaryen_names:
+            return binaryen_names[idx]
+        return names[idx]
+
     # --- classification ------------------------------------------------------
     all_names = [names[i] for i in sorted(names)]
     demangled = {}
@@ -451,7 +509,12 @@ def main():
     if not defer:
         return fail("classification deferred zero functions; a split with "
                     "an empty secondary is not a split")
-    initial_funcs = sorted(names[i] for i in sorted(keep) if i in names)
+    kept_named = [i for i in sorted(keep) if i in names]
+    initial_funcs = sorted(spelling(i) for i in kept_named)
+    report["symbolmap"]["keepEntriesFromSymbolmap"] = sum(
+        1 for i in kept_named if symbolmap_used and i in binaryen_names)
+    report["symbolmap"]["keepEntriesFromNameSection"] = (
+        len(kept_named) - report["symbolmap"]["keepEntriesFromSymbolmap"])
 
     # --- wasm-split -----------------------------------------------------------
     unsplit = work / "openxcom.unsplit.wasm"
@@ -461,7 +524,7 @@ def main():
     if list_flag == "--keep-funcs":
         list_names = initial_funcs
     else:
-        list_names = sorted(names[i] for i in sorted(defer))
+        list_names = sorted(spelling(i) for i in sorted(defer))
     list_file = work / "wasm-split-list.txt"
     list_file.write_text("\n".join(list_names) + "\n")
     proc = run([str(wasm_split), str(unsplit),
@@ -478,8 +541,10 @@ def main():
         "count": len(missing), "samples": missing[:5],
         "note": ("keep-list names wasm-split could not find in the "
                  "module; those functions are NOT kept in the primary "
-                 "whatever the list said. Zero is expected: the list "
-                 "is built from the module's own name section."),
+                 "whatever the list said. Round 2 (raw name-section "
+                 "spellings): 16,744 of 20,095. Round 3 emits "
+                 "wasm-opt --symbolmap spellings, under which zero "
+                 "is expected."),
     }
 
     # --- strip both outputs ---------------------------------------------------

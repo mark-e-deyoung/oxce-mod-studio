@@ -30,4 +30,11 @@ python3 "$repo/rdte/browser-runtime/stage-smoke.py" "$work" "$stage" "$commit"
 cp "$repo/rdte/browser-runtime/engine-smoke.html" "$work/dist/engine-smoke.html"
 cp "$repo/bakeoff/split-host.html" "$work/dist/split-host.html"
 cp "$repo/bakeoff/perf-host.html" "$work/dist/perf-host.html"
+# Round 3 (R3-3): the Battlescape save fixture, when present, is staged
+# at the serve root as battle-fixture.asav. perf-test.mjs detects it
+# there and runs the Battlescape scenario (it points the host pages'
+# smoke-input.json nativeSave at this file for the battle boots only).
+if [ -f "$repo/bakeoff/fixtures/native-battle-save.asav" ]; then
+  cp "$repo/bakeoff/fixtures/native-battle-save.asav" "$work/dist/battle-fixture.asav"
+fi
 echo "staged $(find "$work/dist" -type f | wc -l) files under $work/dist"

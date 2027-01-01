@@ -1,0 +1,2210 @@
+name: _autobattle_.asav
+version: Extended 8.6.5
+engine: Extended
+build: " (v2026-08-17)"
+time: {second: 0,minute: 0,hour: 12,weekday: 6,day: 1,month: 1,year: 1999}
+mission: STR_SF_RELAY
+target: SIGNAL ANOMALY
+craftOrBase: "Craft: Responder-1"
+turn: 1
+mods:
+  - 'signal-frontier ver: 0.1.0'
+---
+difficulty: 0
+end: 0
+monthsPassed: -1
+daysPassed: 0
+vehiclesLost: 0
+craftLostDogfight: 0
+craftLostMission: 0
+graphRegionToggles: ''
+graphCountryToggles: ''
+graphFinanceToggles: ''
+rng: 3644248752674867069
+funds:
+  - 0
+maintenance:
+  - 0
+userNotes: []
+researchScores:
+  - 0
+incomes:
+  - 0
+expenditures:
+  - 0
+warned: false
+togglePersonalLight: true
+toggleNightVision: false
+toggleBrightness: 0
+globeLon: 0
+globeLat: 0
+globeZoom: 0
+ids:
+  STR_SOLDIER: 31
+bases:
+  - lon: 0
+    lat: 0
+    facilities:
+      - type: STR_SF_ACCESS_LIFT
+        x: 0
+        y: 0
+      - type: STR_SF_QUARTERS
+        x: 1
+        y: 0
+      - type: STR_SF_LAB
+        x: 2
+        y: 0
+      - type: STR_SF_STORES
+        x: 0
+        y: 1
+      - type: STR_SF_HANGAR
+        x: 1
+        y: 1
+    soldiers:
+      - type: STR_SF_SURVEYOR
+        id: 1
+        name: Aven Halden
+        nationality: 0
+        initialStats:
+          tu: 64
+          stamina: 63
+          health: 34
+          bravery: 30
+          reactions: 51
+          firing: 56
+          throwing: 32
+          strength: 28
+          psiStrength: 3
+          psiSkill: 0
+          melee: 22
+          mana: 0
+        currentStats:
+          tu: 64
+          stamina: 68
+          health: 34
+          bravery: 40
+          reactions: 54
+          firing: 60
+          throwing: 32
+          strength: 32
+          psiStrength: 5
+          psiSkill: 15
+          melee: 24
+          mana: 3
+        rank: 1
+        craft:
+          lon: 0
+          lat: 0
+          type: STR_SF_RESPONDER
+          id: 1
+        gender: 0
+        look: 2
+        lookVariant: 12
+        missions: 0
+        kills: 0
+        stuns: 0
+        armor: STR_SF_SURVEY_ARMOR
+        improvement: 0
+        psiStrImprovement: 0
+        equipmentLayout:
+          - {itemType: STR_SF_SURVEY_TOOL,slot: STR_RIGHT_HAND,ammoItem: STR_SF_CELL,ammoItemSlots: [STR_SF_CELL]}
+          - {itemType: STR_SF_CELL,slot: STR_BELT}
+      - type: STR_SF_SURVEYOR
+        id: 2
+        name: Vela Novan
+        nationality: 0
+        initialStats:
+          tu: 65
+          stamina: 52
+          health: 42
+          bravery: 30
+          reactions: 45
+          firing: 52
+          throwing: 52
+          strength: 25
+          psiStrength: 4
+          psiSkill: 0
+          melee: 26
+          mana: 0
+        currentStats:
+          tu: 68
+          stamina: 55
+          health: 44
+          bravery: 40
+          reactions: 50
+          firing: 54
+          throwing: 54
+          strength: 27
+          psiStrength: 6
+          psiSkill: 8
+          melee: 30
+          mana: 1
+        rank: 1
+        craft:
+          lon: 0
+          lat: 0
+          type: STR_SF_RESPONDER
+          id: 1
+        gender: 1
+        look: 2
+        lookVariant: 56
+        missions: 0
+        kills: 0
+        stuns: 0
+        armor: STR_SF_SURVEY_ARMOR
+        improvement: 0
+        psiStrImprovement: 0
+      - type: STR_SF_SURVEYOR
+        id: 3
+        name: Tovan Vale
+        nationality: 0
+        initialStats:
+          tu: 60
+          stamina: 63
+          health: 33
+          bravery: 30
+          reactions: 33
+          firing: 57
+          throwing: 45
+          strength: 25
+          psiStrength: 12
+          psiSkill: 0
+          melee: 29
+          mana: 0
+        currentStats:
+          tu: 61
+          stamina: 68
+          health: 36
+          bravery: 40
+          reactions: 34
+          firing: 58
+          throwing: 46
+          strength: 28
+          psiStrength: 15
+          psiSkill: 18
+          melee: 29
+          mana: 1
+        rank: 1
+        craft:
+          lon: 0
+          lat: 0
+          type: STR_SF_RESPONDER
+          id: 1
+        gender: 0
+        look: 0
+        lookVariant: 47
+        missions: 0
+        kills: 0
+        stuns: 0
+        armor: STR_SF_SURVEY_ARMOR
+        improvement: 0
+        psiStrImprovement: 0
+      - type: STR_SF_SURVEYOR
+        id: 4
+        name: Neri Halden
+        nationality: 0
+        initialStats:
+          tu: 60
+          stamina: 56
+          health: 39
+          bravery: 60
+          reactions: 37
+          firing: 51
+          throwing: 43
+          strength: 34
+          psiStrength: 5
+          psiSkill: 0
+          melee: 40
+          mana: 0
+        currentStats:
+          tu: 61
+          stamina: 60
+          health: 43
+          bravery: 60
+          reactions: 38
+          firing: 52
+          throwing: 43
+          strength: 36
+          psiStrength: 5
+          psiSkill: 18
+          melee: 45
+          mana: 0
+        rank: 1
+        craft:
+          lon: 0
+          lat: 0
+          type: STR_SF_RESPONDER
+          id: 1
+        gender: 0
+        look: 1
+        lookVariant: 16
+        missions: 0
+        kills: 0
+        stuns: 0
+        armor: STR_SF_SURVEY_ARMOR
+        improvement: 0
+        psiStrImprovement: 0
+      - type: STR_SF_SURVEYOR
+        id: 5
+        name: Vela Ardent
+        nationality: 0
+        initialStats:
+          tu: 60
+          stamina: 62
+          health: 37
+          bravery: 20
+          reactions: 37
+          firing: 52
+          throwing: 55
+          strength: 38
+          psiStrength: 0
+          psiSkill: 0
+          melee: 35
+          mana: 0
+        currentStats:
+          tu: 68
+          stamina: 72
+          health: 52
+          bravery: 30
+          reactions: 45
+          firing: 57
+          throwing: 66
+          strength: 45
+          psiStrength: 5
+          psiSkill: 12
+          melee: 44
+          mana: 10
+        rank: 3
+        gender: 1
+        look: 0
+        lookVariant: 53
+        missions: 0
+        kills: 0
+        stuns: 0
+        armor: STR_SF_SURVEY_ARMOR
+        improvement: 0
+        psiStrImprovement: 0
+      - type: STR_SF_SURVEYOR
+        id: 6
+        name: Cael Novan
+        nationality: 0
+        initialStats:
+          tu: 53
+          stamina: 53
+          health: 34
+          bravery: 60
+          reactions: 33
+          firing: 59
+          throwing: 43
+          strength: 28
+          psiStrength: 10
+          psiSkill: 0
+          melee: 36
+          mana: 0
+        currentStats:
+          tu: 57
+          stamina: 57
+          health: 38
+          bravery: 60
+          reactions: 36
+          firing: 63
+          throwing: 46
+          strength: 32
+          psiStrength: 10
+          psiSkill: 18
+          melee: 38
+          mana: 0
+        rank: 1
+        gender: 0
+        look: 1
+        lookVariant: 39
+        missions: 0
+        kills: 0
+        stuns: 0
+        armor: STR_SF_SURVEY_ARMOR
+        improvement: 0
+        psiStrImprovement: 0
+      - type: STR_SF_SURVEYOR
+        id: 7
+        name: Eron Ardent
+        nationality: 0
+        initialStats:
+          tu: 56
+          stamina: 52
+          health: 34
+          bravery: 60
+          reactions: 51
+          firing: 59
+          throwing: 44
+          strength: 26
+          psiStrength: 15
+          psiSkill: 0
+          melee: 44
+          mana: 0
+        currentStats:
+          tu: 58
+          stamina: 52
+          health: 39
+          bravery: 70
+          reactions: 51
+          firing: 62
+          throwing: 45
+          strength: 31
+          psiStrength: 19
+          psiSkill: 16
+          melee: 45
+          mana: 3
+        rank: 1
+        gender: 0
+        look: 3
+        lookVariant: 40
+        missions: 0
+        kills: 0
+        stuns: 0
+        armor: STR_SF_SURVEY_ARMOR
+        improvement: 0
+        psiStrImprovement: 0
+      - type: STR_SF_SURVEYOR
+        id: 8
+        name: Mira Kepler
+        nationality: 0
+        initialStats:
+          tu: 63
+          stamina: 47
+          health: 30
+          bravery: 20
+          reactions: 48
+          firing: 58
+          throwing: 64
+          strength: 30
+          psiStrength: 1
+          psiSkill: 0
+          melee: 42
+          mana: 0
+        currentStats:
+          tu: 70
+          stamina: 51
+          health: 37
+          bravery: 30
+          reactions: 53
+          firing: 64
+          throwing: 68
+          strength: 34
+          psiStrength: 6
+          psiSkill: 16
+          melee: 49
+          mana: 4
+        rank: 2
+        gender: 1
+        look: 0
+        lookVariant: 61
+        missions: 0
+        kills: 0
+        stuns: 0
+        armor: STR_SF_SURVEY_ARMOR
+        improvement: 0
+        psiStrImprovement: 0
+      - type: STR_SF_SURVEYOR
+        id: 9
+        name: Mira Solen
+        nationality: 0
+        initialStats:
+          tu: 57
+          stamina: 53
+          health: 33
+          bravery: 50
+          reactions: 33
+          firing: 50
+          throwing: 32
+          strength: 39
+          psiStrength: 7
+          psiSkill: 0
+          melee: 36
+          mana: 0
+        currentStats:
+          tu: 59
+          stamina: 55
+          health: 39
+          bravery: 60
+          reactions: 36
+          firing: 56
+          throwing: 33
+          strength: 44
+          psiStrength: 9
+          psiSkill: 22
+          melee: 36
+          mana: 7
+        rank: 2
+        gender: 1
+        look: 2
+        lookVariant: 52
+        missions: 0
+        kills: 0
+        stuns: 0
+        armor: STR_SF_SURVEY_ARMOR
+        improvement: 0
+        psiStrImprovement: 0
+      - type: STR_SF_SURVEYOR
+        id: 10
+        name: Tovan Halden
+        nationality: 0
+        initialStats:
+          tu: 51
+          stamina: 52
+          health: 38
+          bravery: 20
+          reactions: 52
+          firing: 52
+          throwing: 44
+          strength: 32
+          psiStrength: 14
+          psiSkill: 0
+          melee: 33
+          mana: 0
+        currentStats:
+          tu: 58
+          stamina: 57
+          health: 42
+          bravery: 30
+          reactions: 55
+          firing: 55
+          throwing: 47
+          strength: 39
+          psiStrength: 18
+          psiSkill: 35
+          melee: 39
+          mana: 7
+        rank: 2
+        gender: 0
+        look: 0
+        lookVariant: 13
+        missions: 0
+        kills: 0
+        stuns: 0
+        armor: STR_SF_SURVEY_ARMOR
+        improvement: 0
+        psiStrImprovement: 0
+      - type: STR_SF_SURVEYOR
+        id: 11
+        name: Lira Vale
+        nationality: 0
+        initialStats:
+          tu: 65
+          stamina: 62
+          health: 33
+          bravery: 30
+          reactions: 31
+          firing: 38
+          throwing: 64
+          strength: 27
+          psiStrength: 12
+          psiSkill: 0
+          melee: 41
+          mana: 0
+        currentStats:
+          tu: 65
+          stamina: 62
+          health: 33
+          bravery: 30
+          reactions: 31
+          firing: 38
+          throwing: 64
+          strength: 27
+          psiStrength: 12
+          psiSkill: 0
+          melee: 41
+          mana: 0
+        rank: 0
+        gender: 1
+        look: 2
+        lookVariant: 13
+        missions: 0
+        kills: 0
+        stuns: 0
+        armor: STR_SF_SURVEY_ARMOR
+        improvement: 0
+        psiStrImprovement: 0
+      - type: STR_SF_SURVEYOR
+        id: 12
+        name: Tovan Kepler
+        nationality: 0
+        initialStats:
+          tu: 59
+          stamina: 45
+          health: 34
+          bravery: 20
+          reactions: 55
+          firing: 38
+          throwing: 50
+          strength: 35
+          psiStrength: 14
+          psiSkill: 0
+          melee: 28
+          mana: 0
+        currentStats:
+          tu: 78
+          stamina: 54
+          health: 46
+          bravery: 40
+          reactions: 71
+          firing: 52
+          throwing: 64
+          strength: 45
+          psiStrength: 19
+          psiSkill: 46
+          melee: 46
+          mana: 13
+        rank: 5
+        gender: 0
+        look: 0
+        lookVariant: 63
+        missions: 0
+        kills: 0
+        stuns: 0
+        armor: STR_SF_SURVEY_ARMOR
+        improvement: 0
+        psiStrImprovement: 0
+      - type: STR_SF_SURVEYOR
+        id: 13
+        name: Cala Vale
+        nationality: 0
+        initialStats:
+          tu: 61
+          stamina: 64
+          health: 36
+          bravery: 60
+          reactions: 48
+          firing: 39
+          throwing: 61
+          strength: 35
+          psiStrength: 2
+          psiSkill: 0
+          melee: 37
+          mana: 0
+        currentStats:
+          tu: 61
+          stamina: 64
+          health: 36
+          bravery: 60
+          reactions: 48
+          firing: 39
+          throwing: 61
+          strength: 35
+          psiStrength: 2
+          psiSkill: 0
+          melee: 37
+          mana: 0
+        rank: 0
+        gender: 1
+        look: 2
+        lookVariant: 58
+        missions: 0
+        kills: 0
+        stuns: 0
+        armor: STR_SF_SURVEY_ARMOR
+        improvement: 0
+        psiStrImprovement: 0
+      - type: STR_SF_SURVEYOR
+        id: 14
+        name: Lira Kepler
+        nationality: 0
+        initialStats:
+          tu: 50
+          stamina: 65
+          health: 38
+          bravery: 30
+          reactions: 51
+          firing: 42
+          throwing: 59
+          strength: 25
+          psiStrength: 3
+          psiSkill: 0
+          melee: 22
+          mana: 0
+        currentStats:
+          tu: 50
+          stamina: 70
+          health: 38
+          bravery: 40
+          reactions: 54
+          firing: 46
+          throwing: 61
+          strength: 30
+          psiStrength: 6
+          psiSkill: 4
+          melee: 23
+          mana: 4
+        rank: 1
+        gender: 1
+        look: 3
+        lookVariant: 14
+        missions: 0
+        kills: 0
+        stuns: 0
+        armor: STR_SF_SURVEY_ARMOR
+        improvement: 0
+        psiStrImprovement: 0
+      - type: STR_SF_SURVEYOR
+        id: 15
+        name: Lira Novan
+        nationality: 0
+        initialStats:
+          tu: 52
+          stamina: 55
+          health: 29
+          bravery: 20
+          reactions: 47
+          firing: 55
+          throwing: 64
+          strength: 30
+          psiStrength: 16
+          psiSkill: 0
+          melee: 31
+          mana: 0
+        currentStats:
+          tu: 58
+          stamina: 61
+          health: 37
+          bravery: 30
+          reactions: 49
+          firing: 60
+          throwing: 74
+          strength: 38
+          psiStrength: 28
+          psiSkill: 52
+          melee: 38
+          mana: 6
+        rank: 3
+        gender: 1
+        look: 0
+        lookVariant: 8
+        missions: 0
+        kills: 0
+        stuns: 0
+        armor: STR_SF_SURVEY_ARMOR
+        improvement: 0
+        psiStrImprovement: 0
+      - type: STR_SF_SURVEYOR
+        id: 16
+        name: Ari Solen
+        nationality: 0
+        initialStats:
+          tu: 53
+          stamina: 63
+          health: 36
+          bravery: 30
+          reactions: 53
+          firing: 46
+          throwing: 33
+          strength: 38
+          psiStrength: 20
+          psiSkill: 0
+          melee: 32
+          mana: 0
+        currentStats:
+          tu: 53
+          stamina: 63
+          health: 36
+          bravery: 30
+          reactions: 53
+          firing: 46
+          throwing: 33
+          strength: 38
+          psiStrength: 20
+          psiSkill: 0
+          melee: 32
+          mana: 0
+        rank: 0
+        gender: 1
+        look: 1
+        lookVariant: 2
+        missions: 0
+        kills: 0
+        stuns: 0
+        armor: STR_SF_SURVEY_ARMOR
+        improvement: 0
+        psiStrImprovement: 0
+      - type: STR_SF_SURVEYOR
+        id: 17
+        name: Sera Halden
+        nationality: 0
+        initialStats:
+          tu: 56
+          stamina: 50
+          health: 32
+          bravery: 30
+          reactions: 55
+          firing: 50
+          throwing: 61
+          strength: 26
+          psiStrength: 20
+          psiSkill: 0
+          melee: 32
+          mana: 0
+        currentStats:
+          tu: 58
+          stamina: 51
+          health: 34
+          bravery: 40
+          reactions: 56
+          firing: 55
+          throwing: 63
+          strength: 31
+          psiStrength: 25
+          psiSkill: 14
+          melee: 32
+          mana: 4
+        rank: 1
+        gender: 1
+        look: 1
+        lookVariant: 19
+        missions: 0
+        kills: 0
+        stuns: 0
+        armor: STR_SF_SURVEY_ARMOR
+        improvement: 0
+        psiStrImprovement: 0
+      - type: STR_SF_SURVEYOR
+        id: 18
+        name: Lio Vale
+        nationality: 0
+        initialStats:
+          tu: 62
+          stamina: 45
+          health: 39
+          bravery: 40
+          reactions: 55
+          firing: 44
+          throwing: 30
+          strength: 37
+          psiStrength: 2
+          psiSkill: 0
+          melee: 35
+          mana: 0
+        currentStats:
+          tu: 62
+          stamina: 45
+          health: 39
+          bravery: 40
+          reactions: 55
+          firing: 44
+          throwing: 30
+          strength: 37
+          psiStrength: 2
+          psiSkill: 0
+          melee: 35
+          mana: 0
+        rank: 0
+        gender: 0
+        look: 0
+        lookVariant: 62
+        missions: 0
+        kills: 0
+        stuns: 0
+        armor: STR_SF_SURVEY_ARMOR
+        improvement: 0
+        psiStrImprovement: 0
+      - type: STR_SF_SURVEYOR
+        id: 19
+        name: Tovan Ardent
+        nationality: 0
+        initialStats:
+          tu: 53
+          stamina: 56
+          health: 36
+          bravery: 30
+          reactions: 53
+          firing: 47
+          throwing: 30
+          strength: 33
+          psiStrength: 18
+          psiSkill: 0
+          melee: 38
+          mana: 0
+        currentStats:
+          tu: 53
+          stamina: 56
+          health: 36
+          bravery: 30
+          reactions: 53
+          firing: 47
+          throwing: 30
+          strength: 33
+          psiStrength: 18
+          psiSkill: 0
+          melee: 38
+          mana: 0
+        rank: 0
+        gender: 0
+        look: 0
+        lookVariant: 33
+        missions: 0
+        kills: 0
+        stuns: 0
+        armor: STR_SF_SURVEY_ARMOR
+        improvement: 0
+        psiStrImprovement: 0
+      - type: STR_SF_SURVEYOR
+        id: 20
+        name: Eron Kepler
+        nationality: 0
+        initialStats:
+          tu: 64
+          stamina: 51
+          health: 37
+          bravery: 20
+          reactions: 53
+          firing: 51
+          throwing: 55
+          strength: 32
+          psiStrength: 12
+          psiSkill: 0
+          melee: 28
+          mana: 0
+        currentStats:
+          tu: 68
+          stamina: 53
+          health: 37
+          bravery: 20
+          reactions: 53
+          firing: 52
+          throwing: 59
+          strength: 37
+          psiStrength: 17
+          psiSkill: 1
+          melee: 30
+          mana: 4
+        rank: 1
+        gender: 0
+        look: 1
+        lookVariant: 7
+        missions: 0
+        kills: 0
+        stuns: 0
+        armor: STR_SF_SURVEY_ARMOR
+        improvement: 0
+        psiStrImprovement: 0
+      - type: STR_SF_SURVEYOR
+        id: 21
+        name: Lira Halden
+        nationality: 0
+        initialStats:
+          tu: 57
+          stamina: 55
+          health: 36
+          bravery: 20
+          reactions: 45
+          firing: 38
+          throwing: 55
+          strength: 33
+          psiStrength: 19
+          psiSkill: 0
+          melee: 33
+          mana: 0
+        currentStats:
+          tu: 63
+          stamina: 59
+          health: 43
+          bravery: 30
+          reactions: 49
+          firing: 42
+          throwing: 56
+          strength: 40
+          psiStrength: 21
+          psiSkill: 5
+          melee: 35
+          mana: 7
+        rank: 2
+        gender: 1
+        look: 3
+        lookVariant: 42
+        missions: 0
+        kills: 0
+        stuns: 0
+        armor: STR_SF_SURVEY_ARMOR
+        improvement: 0
+        psiStrImprovement: 0
+      - type: STR_SF_SURVEYOR
+        id: 22
+        name: Mira Novan
+        nationality: 0
+        initialStats:
+          tu: 50
+          stamina: 47
+          health: 31
+          bravery: 60
+          reactions: 51
+          firing: 35
+          throwing: 31
+          strength: 25
+          psiStrength: 2
+          psiSkill: 0
+          melee: 32
+          mana: 0
+        currentStats:
+          tu: 50
+          stamina: 47
+          health: 31
+          bravery: 60
+          reactions: 51
+          firing: 35
+          throwing: 31
+          strength: 25
+          psiStrength: 2
+          psiSkill: 0
+          melee: 32
+          mana: 0
+        rank: 0
+        gender: 1
+        look: 2
+        lookVariant: 56
+        missions: 0
+        kills: 0
+        stuns: 0
+        armor: STR_SF_SURVEY_ARMOR
+        improvement: 0
+        psiStrImprovement: 0
+      - type: STR_SF_SURVEYOR
+        id: 23
+        name: Lira Solen
+        nationality: 0
+        initialStats:
+          tu: 59
+          stamina: 59
+          health: 37
+          bravery: 50
+          reactions: 54
+          firing: 37
+          throwing: 30
+          strength: 35
+          psiStrength: 6
+          psiSkill: 0
+          melee: 42
+          mana: 0
+        currentStats:
+          tu: 62
+          stamina: 63
+          health: 42
+          bravery: 60
+          reactions: 62
+          firing: 44
+          throwing: 36
+          strength: 44
+          psiStrength: 11
+          psiSkill: 25
+          melee: 47
+          mana: 4
+        rank: 2
+        gender: 1
+        look: 0
+        lookVariant: 5
+        missions: 0
+        kills: 0
+        stuns: 0
+        armor: STR_SF_SURVEY_ARMOR
+        improvement: 0
+        psiStrImprovement: 0
+      - type: STR_SF_SURVEYOR
+        id: 24
+        name: Vela Halden
+        nationality: 0
+        initialStats:
+          tu: 59
+          stamina: 55
+          health: 28
+          bravery: 20
+          reactions: 37
+          firing: 46
+          throwing: 59
+          strength: 40
+          psiStrength: 20
+          psiSkill: 0
+          melee: 38
+          mana: 0
+        currentStats:
+          tu: 65
+          stamina: 55
+          health: 33
+          bravery: 30
+          reactions: 42
+          firing: 52
+          throwing: 66
+          strength: 40
+          psiStrength: 27
+          psiSkill: 19
+          melee: 43
+          mana: 7
+        rank: 2
+        gender: 1
+        look: 1
+        lookVariant: 29
+        missions: 0
+        kills: 0
+        stuns: 0
+        armor: STR_SF_SURVEY_ARMOR
+        improvement: 0
+        psiStrImprovement: 0
+      - type: STR_SF_SURVEYOR
+        id: 25
+        name: Cael Kepler
+        nationality: 0
+        initialStats:
+          tu: 52
+          stamina: 59
+          health: 29
+          bravery: 30
+          reactions: 52
+          firing: 40
+          throwing: 48
+          strength: 36
+          psiStrength: 6
+          psiSkill: 0
+          melee: 39
+          mana: 0
+        currentStats:
+          tu: 56
+          stamina: 61
+          health: 32
+          bravery: 40
+          reactions: 52
+          firing: 43
+          throwing: 49
+          strength: 37
+          psiStrength: 6
+          psiSkill: 7
+          melee: 44
+          mana: 0
+        rank: 1
+        gender: 0
+        look: 3
+        lookVariant: 47
+        missions: 0
+        kills: 0
+        stuns: 0
+        armor: STR_SF_SURVEY_ARMOR
+        improvement: 0
+        psiStrImprovement: 0
+      - type: STR_SF_SURVEYOR
+        id: 26
+        name: Ari Halden
+        nationality: 0
+        initialStats:
+          tu: 65
+          stamina: 50
+          health: 29
+          bravery: 60
+          reactions: 53
+          firing: 60
+          throwing: 53
+          strength: 36
+          psiStrength: 8
+          psiSkill: 0
+          melee: 25
+          mana: 0
+        currentStats:
+          tu: 71
+          stamina: 55
+          health: 33
+          bravery: 70
+          reactions: 57
+          firing: 66
+          throwing: 54
+          strength: 43
+          psiStrength: 9
+          psiSkill: 20
+          melee: 30
+          mana: 7
+        rank: 2
+        gender: 1
+        look: 3
+        lookVariant: 62
+        missions: 0
+        kills: 0
+        stuns: 0
+        armor: STR_SF_SURVEY_ARMOR
+        improvement: 0
+        psiStrImprovement: 0
+      - type: STR_SF_SURVEYOR
+        id: 27
+        name: Vela Solen
+        nationality: 0
+        initialStats:
+          tu: 62
+          stamina: 57
+          health: 36
+          bravery: 30
+          reactions: 44
+          firing: 42
+          throwing: 64
+          strength: 29
+          psiStrength: 17
+          psiSkill: 0
+          melee: 24
+          mana: 0
+        currentStats:
+          tu: 62
+          stamina: 57
+          health: 36
+          bravery: 30
+          reactions: 44
+          firing: 42
+          throwing: 64
+          strength: 29
+          psiStrength: 17
+          psiSkill: 0
+          melee: 24
+          mana: 0
+        rank: 0
+        gender: 1
+        look: 2
+        lookVariant: 8
+        missions: 0
+        kills: 0
+        stuns: 0
+        armor: STR_SF_SURVEY_ARMOR
+        improvement: 0
+        psiStrImprovement: 0
+      - type: STR_SF_SURVEYOR
+        id: 28
+        name: Lira Ardent
+        nationality: 0
+        initialStats:
+          tu: 64
+          stamina: 50
+          health: 31
+          bravery: 20
+          reactions: 39
+          firing: 40
+          throwing: 30
+          strength: 34
+          psiStrength: 20
+          psiSkill: 0
+          melee: 33
+          mana: 0
+        currentStats:
+          tu: 68
+          stamina: 52
+          health: 31
+          bravery: 30
+          reactions: 43
+          firing: 40
+          throwing: 30
+          strength: 38
+          psiStrength: 21
+          psiSkill: 16
+          melee: 38
+          mana: 1
+        rank: 1
+        gender: 1
+        look: 1
+        lookVariant: 37
+        missions: 0
+        kills: 0
+        stuns: 0
+        armor: STR_SF_SURVEY_ARMOR
+        improvement: 0
+        psiStrImprovement: 0
+      - type: STR_SF_SURVEYOR
+        id: 29
+        name: Lio Novan
+        nationality: 0
+        initialStats:
+          tu: 63
+          stamina: 51
+          health: 37
+          bravery: 20
+          reactions: 42
+          firing: 46
+          throwing: 41
+          strength: 33
+          psiStrength: 3
+          psiSkill: 0
+          melee: 23
+          mana: 0
+        currentStats:
+          tu: 70
+          stamina: 57
+          health: 43
+          bravery: 30
+          reactions: 47
+          firing: 53
+          throwing: 45
+          strength: 34
+          psiStrength: 8
+          psiSkill: 9
+          melee: 30
+          mana: 2
+        rank: 2
+        gender: 0
+        look: 3
+        lookVariant: 30
+        missions: 0
+        kills: 0
+        stuns: 0
+        armor: STR_SF_SURVEY_ARMOR
+        improvement: 0
+        psiStrImprovement: 0
+      - type: STR_SF_SURVEYOR
+        id: 30
+        name: Sera Vale
+        nationality: 0
+        initialStats:
+          tu: 64
+          stamina: 51
+          health: 36
+          bravery: 60
+          reactions: 36
+          firing: 59
+          throwing: 63
+          strength: 26
+          psiStrength: 9
+          psiSkill: 0
+          melee: 26
+          mana: 0
+        currentStats:
+          tu: 75
+          stamina: 62
+          health: 46
+          bravery: 70
+          reactions: 44
+          firing: 72
+          throwing: 73
+          strength: 40
+          psiStrength: 18
+          psiSkill: 32
+          melee: 34
+          mana: 15
+        rank: 4
+        gender: 1
+        look: 2
+        lookVariant: 11
+        missions: 0
+        kills: 0
+        stuns: 0
+        armor: STR_SF_SURVEY_ARMOR
+        improvement: 0
+        psiStrImprovement: 0
+    crafts:
+      - lon: 0
+        lat: 0
+        id: 1
+        dest:
+          lon: 0
+          lat: 0
+          type: STR_TERROR_SITE
+          id: 1
+        speedLon: 0
+        speedLat: 0
+        speedRadian: 0
+        speed: 0
+        type: STR_SF_RESPONDER
+        fuel: 0
+        damage: 0
+        shield: 0
+        items:
+          STR_SF_CELL: 2
+          STR_SF_SURVEY_TOOL: 1
+        status: STR_READY
+        inBattlescape: true
+        takeoff: 60
+        lonAuto: 0
+        latAuto: 0
+    items:
+      STR_SF_CELL: 2
+      STR_SF_PROBE: 1
+      STR_SF_SURVEY_TOOL: 1
+    scientists: 4
+    engineers: 0
+missionSites:
+  - lon: 0
+    lat: 0
+    id: 1
+    type: STR_SF_SIGNAL_PATROL
+    deployment: STR_SF_RELAY
+    texture: -1
+    race: STR_SF_QUIET_ARRAY
+    inBattlescape: true
+    detected: false
+discovered:
+  - STR_SF_CAIRN_BENCH_ORDER
+  - STR_SF_CAIRN_BENCH_SYNC
+  - STR_SF_CAIRN_CALLS
+  - STR_SF_CAIRN_CLINIC
+  - STR_SF_CAIRN_DARK
+  - STR_SF_CAIRN_LAMPS
+  - STR_SF_CAIRN_LEDGER
+  - STR_SF_CAIRN_LIGHT
+  - STR_SF_CAIRN_MARKS
+  - STR_SF_CAIRN_NIGHT
+  - STR_SF_CAIRN_ORDER
+  - STR_SF_CAIRN_PAIR
+  - STR_SF_CAIRN_REPLY
+  - STR_SF_CAIRN_RIDGE
+  - STR_SF_CAIRN_SYNC
+  - STR_SF_CAIRN_TRACE
+  - STR_SF_CAIRN_WATCH
+  - STR_SF_FIELD_EVIDENCE
+  - STR_SF_PASSIVE_SURVEY
+  - STR_SF_RELAY_RESEARCH
+  - STR_SF_RESURVEY_RESULT
+  - STR_SF_SECOND_SIGNAL_RESULT
+  - STR_SF_SURVEY_SHELL
+generatedEvents: {}
+ufopediaRuleStatus: {}
+manufactureRuleStatus: {}
+researchRuleStatus: {}
+monthlyPurchaseLimitLog: {}
+hiddenPurchaseItems: {}
+customRuleCraftDeployments: {}
+alienStrategy:
+  regions: ~
+  missionLocations: {}
+  missionsRun: {}
+options:
+  displayWidth: 640
+  displayHeight: 400
+  fullscreen: false
+  asyncBlit: true
+  keyboardMode: 1
+  maxFrameSkip: 0
+  traceAI: false
+  verboseLogging: false
+  StereoSound: true
+  geoscapeScale: 0
+  battlescapeScale: 0
+  useScaleFilter: false
+  useHQXFilter: false
+  useXBRZFilter: false
+  useOpenGL: false
+  checkOpenGLErrors: false
+  useOpenGLShader: Shaders/Raw.OpenGL.shader
+  useOpenGLSmoothing: true
+  debug: false
+  debugUi: false
+  soundVolume: 84
+  musicVolume: 84
+  uiVolume: 42
+  language: en-US
+  battleScrollSpeed: 8
+  battleEdgeScroll: 2
+  battleDragScrollButton: 0
+  dragScrollTimeTolerance: 300
+  dragScrollPixelTolerance: 10
+  battleFireSpeed: 6
+  battleXcomSpeed: 30
+  battleAlienSpeed: 30
+  battleNewPreviewPath: 0
+  fpsCounter: false
+  globeDetail: true
+  globeRadarLines: true
+  globeFlightPaths: true
+  globeAllRadarsOnBaseBuild: true
+  audioSampleRate: 22050
+  audioBitDepth: 16
+  audioChunkSize: 1024
+  pauseMode: 0
+  battleNotifyDeath: false
+  showFundsOnGeoscape: false
+  allowResize: false
+  windowedModePositionX: 0
+  windowedModePositionY: 0
+  borderless: false
+  captureMouse: false
+  battleTooltips: true
+  keepAspectRatio: true
+  nonSquarePixelRatio: false
+  cursorInBlackBandsInFullscreen: false
+  cursorInBlackBandsInWindow: true
+  cursorInBlackBandsInBorderlessWindow: false
+  saveOrder: 3
+  geoClockSpeed: 80
+  dogfightSpeed: 30
+  geoScrollSpeed: 20
+  geoDragScrollButton: 2
+  preferredMusic: 0
+  preferredSound: 0
+  preferredVideo: 0
+  wordwrap: 0
+  musicAlwaysLoop: false
+  touchEnabled: false
+  rootWindowedMode: false
+  backgroundMute: false
+  soldierDiaries: true
+  playIntro: false
+  autosave: true
+  autosaveFrequency: 5
+  newSeedOnLoad: false
+  lazyLoadResources: true
+  mousewheelSpeed: 3
+  changeValueByMouseWheel: 0
+  maximizeInfoScreens: false
+  FPS: 60
+  FPSInactive: 30
+  vSyncForOpenGL: true
+  geoDragScrollInvert: false
+  aggressiveRetaliation: false
+  customInitialBase: false
+  allowBuildingQueue: false
+  craftLaunchAlways: false
+  storageLimitsEnforced: false
+  canSellLiveAliens: false
+  anytimePsiTraining: false
+  globeSeasons: false
+  globeSurfaceCache: true
+  psiStrengthEval: false
+  canTransferCraftsWhileAirborne: false
+  retainCorpses: false
+  fieldPromotions: false
+  battleDragScrollInvert: false
+  sneakyAI: false
+  battleUFOExtenderAccuracy: false
+  showMoreStatsInInventoryView: false
+  battleHairBleach: true
+  battleInstantGrenade: false
+  includePrimeStateInSavedLayout: false
+  battleExplosionHeight: 0
+  battleAutoEnd: false
+  battleSmoothCamera: false
+  disableAutoEquip: false
+  battleConfirmFireMode: false
+  weaponSelfDestruction: false
+  allowPsionicCapture: false
+  allowPsiStrengthImprovement: false
+  strafe: false
+  forceFire: true
+  skipNextTurnScreen: false
+  noAlienPanicMessages: false
+  alienBleeding: false
+  keyOk: 13
+  keyCancel: 27
+  keyScreenshot: 293
+  keyFps: 288
+  keyQuickSave: 286
+  keyQuickLoad: 290
+  keyGeoLeft: 276
+  keyGeoRight: 275
+  keyGeoUp: 273
+  keyGeoDown: 274
+  keyGeoZoomIn: 43
+  keyGeoZoomOut: 45
+  keyGeoSpeed1: 49
+  keyGeoSpeed2: 50
+  keyGeoSpeed3: 51
+  keyGeoSpeed4: 52
+  keyGeoSpeed5: 53
+  keyGeoSpeed6: 54
+  keyGeoIntercept: 105
+  keyGeoBases: 98
+  keyGeoGraphs: 103
+  keyGeoUfopedia: 117
+  keyGeoOptions: 27
+  keyGeoFunding: 102
+  keyGeoToggleDetail: 9
+  keyGeoToggleRadar: 114
+  keyBaseSelect1: 49
+  keyBaseSelect2: 50
+  keyBaseSelect3: 51
+  keyBaseSelect4: 52
+  keyBaseSelect5: 53
+  keyBaseSelect6: 54
+  keyBaseSelect7: 55
+  keyBaseSelect8: 56
+  keyBattleLeft: 276
+  keyBattleRight: 275
+  keyBattleUp: 273
+  keyBattleDown: 274
+  keyBattleLevelUp: 280
+  keyBattleLevelDown: 281
+  keyBattleCenterUnit: 278
+  keyBattlePrevUnit: 0
+  keyBattleNextUnit: 9
+  keyBattleDeselectUnit: 92
+  keyBattleUseLeftHand: 113
+  keyBattleUseRightHand: 101
+  keyBattleInventory: 105
+  keyBattleMap: 109
+  keyBattleOptions: 27
+  keyBattleEndTurn: 8
+  keyBattleAbort: 97
+  keyBattleStats: 115
+  keyBattleKneel: 107
+  keyBattleReload: 114
+  keyBattlePersonalLighting: 108
+  keyBattleReserveNone: 282
+  keyBattleReserveSnap: 283
+  keyBattleReserveAimed: 284
+  keyBattleReserveAuto: 285
+  keyBattleReserveKneel: 106
+  keyBattleZeroTUs: 127
+  keyBattleCenterEnemy1: 49
+  keyBattleCenterEnemy2: 50
+  keyBattleCenterEnemy3: 51
+  keyBattleCenterEnemy4: 52
+  keyBattleCenterEnemy5: 53
+  keyBattleCenterEnemy6: 54
+  keyBattleCenterEnemy7: 55
+  keyBattleCenterEnemy8: 56
+  keyBattleCenterEnemy9: 57
+  keyBattleCenterEnemy10: 48
+  keyBattleVoxelView: 291
+  keyInvCreateTemplate: 99
+  keyInvApplyTemplate: 118
+  keyInvClear: 120
+  keyInvAutoEquip: 122
+  oxceModValidationLevel: 2
+  oxceRawScreenShots: false
+  oxceFirstPersonViewFisheyeProjection: false
+  oxceThumbButtons: true
+  oxceThrottleMouseMoveEvent: 0
+  oxceDisableThinkingProgressBar: false
+  oxceEmbeddedOnly: false
+  oxceListVFSContents: false
+  oxceEnablePaletteFlickerFix: false
+  oxceRecommendedOptionsWereSet: false
+  password: secret
+  oxceStartUpTextMode: 0
+  oxceGeoscapeDebugLogMaxEntries: 1000
+  oxceGeoSlowdownFactor: 1
+  oxceGeoShowScoreInsteadOfFunds: false
+  oxceGeoEnableTrainingIndicator: false
+  oxceGeoSuppressRedundantHKAlert: true
+  oxceGeoSuppressLandingWithoutEquipment: false
+  oxceGeoGoToNearestBase: false
+  oxceGeoSortCraftByDistanceToTarget: false
+  oxceBaseInfoDefenseScaleMultiplier: 100
+  oxceBaseSoldierTransformationShowOnlyEligible: false
+  oxceBaseFilterResearchable: false
+  oxceBaseResearchReorder: false
+  oxceBaseManufactureFallbackButton: false
+  oxceBaseManufactureInfinityButton: false
+  oxceBaseTouchButtons: false
+  oxceDisableAlienInventory: false
+  oxceDisableHitLog: false
+  oxceDisableInventoryTuCost: false
+  oxceDisableProductionDependencyTree: false
+  oxceDisableStatsForNerds: false
+  oxceDisableTechTreeViewer: false
+  oxceTogglePersonalLightType: 1
+  oxceToggleNightVisionType: 1
+  oxceToggleBrightnessType: 0
+  oxceShowBurningAsWounded: false
+  oxceDisableInfoOnThrowCursor: false
+  oxceSwapDontReselectActions: false
+  oxceEnableUnitResponseSounds: true
+  oxceResetUnitResponseSoundsOnAvatarChange: true
+  oxceHiddenMovementBackgroundChangeFrequency: 1
+  oxceInventoryShowUnitSlot: false
+  oxceReplaceNotesLink: false
+  oxceInventorySplitScrollButton: false
+  oxceInventoryDropItemOverPaperdoll: false
+  oxceInventoryUnloadFixedWeapons: false
+  oxceMaxEquipmentLayoutTemplates: 20
+  autosaveSlots: 1
+  oxceGeoAutosaveFrequency: 0
+  oxceGeoAutosaveSlots: 1
+  oxceLinks: false
+  oxceLinksDisableTextEdit: false
+  oxceFatFingerLinks: false
+  oxceBattleTouchButtonsEnabled: false
+  oxceQuickSearchButton: false
+  oxceHighlightNewTopics: true
+  oxcePediaShowClipSize: false
+  oxcePediaSortResistances: 0
+  oxceInterceptTableSize: 8
+  oxceEnableSlackingIndicator: true
+  oxceInterceptGuiMaintenanceTime: 2
+  oxceShowETAMode: 0
+  oxceUfoLandingAlert: false
+  oxceRememberDisabledCraftWeapons: false
+  oxceGeoscapeEventsInstantDelivery: true
+  oxceShowBaseNameInPopups: false
+  oxceAlternateCraftEquipmentManagement: false
+  oxceBaseInfoScaleEnabled: false
+  oxceResearchScrollSpeed: 1
+  oxceResearchScrollSpeedWithCtrl: 10
+  oxceManufactureFilterSuppliesOK: false
+  oxceManufactureScrollSpeed: 1
+  oxceManufactureScrollSpeedWithCtrl: 10
+  oxcePersonalLayoutIncludingArmor: true
+  oxceManualPromotions: false
+  oxceWoundedDefendBaseIf: 100
+  oxcePlayBriefingMusicDuringEquipment: false
+  oxceNightVisionColor: 5
+  oxceAutoNightVisionThreshold: 15
+  oxceShowAccuracyOnCrosshair: 1
+  oxceReactionFireThreshold: 0
+  oxceAutoSell: false
+  oxceAutomaticPromotions: true
+  oxceEnableOffCentreShooting: false
+  oxceUniformShootingSpread: false
+  oxceCrashedOrLanded: 0
+  keyToggleQuickSearch: 113
+  keyInstaSave: 287
+  keyGeoUfoTracker: 116
+  keyGeoTechTreeViewer: 113
+  keyGeoGlobalProduction: 112
+  keyGeoGlobalResearch: 99
+  keyGeoGlobalAlienContainment: 106
+  keyGeoDailyPilotExperience: 101
+  keyGraphsZoomIn: 270
+  keyGraphsZoomOut: 269
+  keyBasescapeBuildNewBase: 110
+  keyBasescapeBaseInformation: 105
+  keyBasescapeSoldiers: 115
+  keyBasescapeEquipCraft: 101
+  keyBasescapeBuildFacilities: 102
+  keyBasescapeResearch: 114
+  keyBasescapeManufacture: 109
+  keyBasescapeTransfer: 116
+  keyBasescapePurchase: 112
+  keyBasescapeSell: 108
+  keyRemoveSoldiersFromTraining: 120
+  keyAddSoldiersToTraining: 122
+  keyCraftLoadoutSave: 286
+  keyCraftLoadoutLoad: 290
+  keyRemoveSoldiersFromAllCrafts: 120
+  keyRemoveSoldiersFromCraft: 122
+  keyRemoveEquipmentFromCraft: 120
+  keyRemoveArmorFromAllCrafts: 120
+  keyRemoveArmorFromCraft: 122
+  keyInventorySave: 286
+  keyInventoryLoad: 290
+  keyInvSavePersonalEquipment: 115
+  keyInvLoadPersonalEquipment: 108
+  keyInvShowPersonalEquipment: 112
+  keyInventoryArmor: 97
+  keyInventoryAvatar: 109
+  keyInventoryDiaryLight: 100
+  keySellAll: 120
+  keySellAllButOne: 122
+  keyTransferAll: 120
+  keyMarkAllAsSeen: 120
+  keyBattleUnitUp: 0
+  keyBattleUnitDown: 0
+  keyBattleShowLayers: 0
+  keyBattleUseSpecial: 119
+  keyBattleActionItem1: 49
+  keyBattleActionItem2: 50
+  keyBattleActionItem3: 51
+  keyBattleActionItem4: 52
+  keyBattleActionItem5: 53
+  keyNightVisionToggle: 302
+  keyNightVisionHold: 32
+  keySelectMusicTrack: 279
+battleGame:
+  width: 20
+  length: 20
+  height: 1
+  missionType: STR_SF_RELAY
+  strTarget: SIGNAL ANOMALY
+  strCraftOrBase: "Craft: Responder-1"
+  nameDisplay: false
+  ecEnabledFriendly: false
+  ecEnabledHostile: false
+  ecEnabledNeutral: false
+  alienCustomDeploy: ''
+  alienCustomMission: ''
+  alienItemLevel: 0
+  lastUsedMapScript: DEFAULT
+  reinforcementsDeployment: STR_SF_RELAY
+  reinforcementsRace: STR_SF_QUIET_ARRAY
+  reinforcementsItemLevel: 0
+  reinforcementsMemory: {}
+  reinforcementsBlocks:
+    - - 0
+      - 0
+    - - 0
+      - 0
+  flattenedMapTerrainNames:
+    - - STR_SF_RESPONDER
+      - SF_RELAY
+    - - SF_RELAY
+      - SF_RELAY
+  flattenedMapBlockNames:
+    - - SFREL00
+      - SF_ROOM10
+    - - SF_ROOM10
+      - SF_ROOM10
+  globalshade: 0
+  turn: 1
+  bughuntMinTurn: 999
+  animFrame: 0
+  bughuntMode: false
+  selectedUnit: 1
+  undoUnit: -1
+  mapdatasets:
+    - SFROOM
+    - SFROOM
+  tileIndexSize: "\x04"
+  tileTotalBytesPer: 23
+  tileFireSize: "\x01"
+  tileSmokeSize: "\x01"
+  tileIDSize: "\x02"
+  tileSetIDSize: "\x02"
+  tileBoolFieldsSize: "\x01"
+  totalTiles: 400
+  binTiles: AAAAAAwA////////AQD///////8AAAcBAAAACwD///////8BAP///////wAABwIAAAALAP///////wEA////////AAAHAwAAAAsA////////AQD///////8AAAcEAAAACwD///////8BAP///////wAABwUAAAALAP///////wEA////////AAAHBgAAAAsA////////AQD///////8AAAcHAAAACwD///////8BAP///////wAABwgAAAALAP///////wEA////////AAAHCQAAAA0A////////AQD///////8AAAcKAAAABwD///////8AAP///////wAABwsAAAAHAP///////wAA////////AAAADAAAAAcA////////AAD///////8AAAANAAAABwD///////8AAP///////wAAAA4AAAAHAP///////wAA////////AAAADwAAAAcA////////AAD///////8AAAAQAAAABwD///////8AAP///////wAAABEAAAAHAP///////wAA////////AAAAEgAAAAcA////////AAD///////8AAAATAAAABwD///////8AAP///////wAAABQAAAAJAP///////wEA////////AAAHFQAAAAgAEgARAP//AQAAAAAA//8AAAcWAAAACAD//xEA//8BAP//AAD//wAABxcAAAAIAP//EQD//wEA//8AAP//AAAHGAAAAAgA//8RAP//AQD//wAA//8AAAcZAAAACAD//xMA//8BAP//AAD//wAABxoAAAAIAP//EQD//wEA//8AAP//AAAHGwAAAAgA//8RAP//AQD//wAA//8AAAccAAAACAD//xEA//8BAP//AAD//wAABx0AAAAKABIAEQD//wEAAAAAAP//AAAHHgAAAAcA////////AAD///////8AAAcfAAAABwASABEA//8AAAAAAAD//wAAACAAAAAHAP//EQD//wAA//8AAP//AAAAIQAAAAcA//8RAP//AAD//wAA//8AAAAiAAAABwD//xEA//8AAP//AAD//wAAACMAAAAHAP//EwD//wAA//8AAP//AAAAJAAAAAcA//8RAP//AAD//wAA//8AAAAlAAAABwD//xEA//8AAP//AAD//wAAACYAAAAHAP//EQD//wAA//8AAP//AAAAJwAAAAcAEgARAP//AAAAAAAA//8AAAAoAAAACQD///////8BAP///////wAABykAAAAIABIA/////wEAAAD/////AAAHKgAAAAgA////////AQD///////8AAAcrAAAACAD///////8BAP///////wAABywAAAAIAP///////wEA////////AAAHLQAAAAgA////////AQD///////8AAAcuAAAACAD///////8BAP///////wAABy8AAAAIAP///////wEA////////AAAHMAAAAAgA////////AQD///////8AAAcxAAAACgASAP////8BAAAA/////wAABzIAAAAHAP///////wAA////////AAAHMwAAAAcAEgD/////AAAAAP////8AAAA0AAAABwD///////8AAP///////wAAADUAAAAHAP///////wAA////////AAAANgAAAAcA////////AAD///////8AAAA3AAAABwD///////8AAP///////wAAADgAAAAHAP///////wAA////////AAAAOQAAAAcA////////AAD///////8AAAA6AAAABwD///////8AAP///////wAAADsAAAAHABIA/////wAAAAD/////AAAAPAAAAAkA////////AQD///////8AAAc9AAAACAASAP////8BAAAA/////wAABz4AAAAIAP///////wEA////////AAAHPwAAABQA////////AQD///////8AAAdAAAAACAD///////8BAP///////wAAB0EAAAAIAP///////wEA////////AAAHQgAAABQA////////AQD///////8AAAdDAAAACAD///////8BAP///////wAAB0QAAAAIAP///////wEA////////AAAHRQAAAAoAEgD/////AQAAAP////8AAAdGAAAABwD///////8AAP///////wAAB0cAAAAHABIA/////wAAAAD/////AAAASAAAAAcA////////AAD///////8AAABJAAAABwD/////BQAAAP////8AAAAAAEoAAAAHAP///////wAA////////AAAASwAAAAcA////////AAD///////8AAABMAAAABwD///////8AAP///////wAAAE0AAAAHAP///////wAA////////AAAATgAAAAcA////////AAD///////8AAABPAAAABwASAP////8AAAAA/////wAAAFAAAAAJAP///////wEA////////AAAHUQAAAAgAEgD/////AQAAAP////8AAAdSAAAACAD///////8BAP///////wAAB1MAAAAIAP///////wEA////////AAAHVAAAAAgA////////AQD///////8AAAdVAAAACAD///////8BAP///////wAAB1YAAAAIAP///////wEA////////AAAHVwAAAAgA////////AQD///////8AAAdYAAAACAD///////8BAP///////wAAB1kAAAAKABIA/////wEAAAD/////AAAHWgAAAAcA////////AAD///////8AAAdbAAAABwASAP////8AAAAA/////wAAAFwAAAAHAP///////wAA////////AAAAXQAAAAcA////////AAD///////8AAABeAAAABwD///////8AAP///////wAAAF8AAAAHAP///////wAA////////AAAAYAAAAAcA////////AAD///////8AAABhAAAABwD///////8AAP///////wAAAGIAAAAHAP///////wAA////////AAAAYwAAAAcAEgD/////AAAAAP////8AAABkAAAACQD///////8BAP///////wAAB2UAAAAIABIA/////wEAAAD/////AAAHZgAAAAgA////////AQD///////8AAAdnAAAACAD///////8BAP///////wAAB2gAAAAIAP///////wEA////////AAAHaQAAAAgA////////AQD///////8AAAdqAAAACAD///////8BAP///////wAAB2sAAAAIAP///////wEA////////AAAHbAAAAAgA////////AQD///////8AAAdtAAAACgASAP////8BAAAA/////wAAB24AAAAHAP///////wAA////////AAAHbwAAAAcAEgD/////AAAAAP////8AAABwAAAABwD///////8AAP///////wAAAHEAAAAHAP///////wAA////////AAAAcgAAAAcA////////AAD///////8AAABzAAAABwD///////8AAP///////wAAAHQAAAAHAP///////wAA////////AAAAdQAAAAcA////////AAD///////8AAAB2AAAABwD///////8AAP///////wAAAHcAAAAHABIA/////wAAAAD/////AAAAeAAAAAkA////////AQD///////8AAAd5AAAACAASAP////8BAAAA/////wAAB3oAAAAIAP///////wEA////////AAAHewAAABQA////////AQD///////8AAAd8AAAACAD///////8BAP///////wAAB30AAAAIAP///////wEA////////AAAHfgAAABQA////////AQD///////8AAAd/AAAACAD///////8BAP///////wAAB4AAAAAIAP///////wEA////////AAAHgQAAAAoAEgD/////AQAAAP////8AAAeCAAAABwD///////8AAP///////wAAB4MAAAAHABIA/////wAAAAD/////AAAAhAAAAAcA////////AAD///////8AAACFAAAABwD///////8AAP///////wAAAIYAAAAHAP///////wAA////////AAAAhwAAAAcA////////AAD///////8AAACIAAAABwD/////BgAAAP////8AAAAAAIkAAAAHAP///////wAA////////AAAAigAAAAcA////////AAD///////8AAACLAAAABwASAP////8AAAAA/////wAAAIwAAAAJAP///////wEA////////AAAHjQAAAAgAEgD/////AQAAAP////8AAAeOAAAACAD///////8BAP///////wAAB48AAAAIAP///////wEA////////AAAHkAAAAAgA////////AQD///////8AAAeRAAAACAD///////8BAP///////wAAB5IAAAAIAP///////wEA////////AAAHkwAAAAgA////////AQD///////8AAAeUAAAACAD///////8BAP///////wAAB5UAAAAKABIA/////wEAAAD/////AAAHlgAAAAcA////////AAD///////8AAAeXAAAABwASAP////8AAAAA/////wAAAJgAAAAHAP///////wAA////////AAAAmQAAAAcA////////AAD///////8AAACaAAAABwD///////8AAP///////wAAAJsAAAAHAP///////wAA////////AAAAnAAAAAcA////////AAD///////8AAACdAAAABwD///////8AAP///////wAAAJ4AAAAHAP///////wAA////////AAAAnwAAAAcAEgD/////AAAAAP////8AAACgAAAACQD///////8BAP///////wAAB6EAAAAIABIA/////wEAAAD/////AAAHogAAAAgA////////AQD///////8AAAejAAAACAD///////8BAP///////wAAB6QAAAAIAP///////wEA////////AAAHpQAAAAgA////////AQD///////8AAAemAAAACAD///////8BAP///////wAAB6cAAAAIAP///////wEA////////AAAHqAAAAAgA////////AQD///////8AAAepAAAACgASAP////8BAAAA/////wAAB6oAAAAHAP///////wAA////////AAAHqwAAAAcAEgD/////AAAAAP////8AAACsAAAABwD///////8AAP///////wAAAK0AAAAHAP///////wAA////////AAAArgAAAAcA////////AAD///////8AAACvAAAABwD///////8AAP///////wAAALAAAAAHAP///////wAA////////AAAAsQAAAAcA////////AAD///////8AAACyAAAABwD///////8AAP///////wAAALMAAAAHABIA/////wAAAAD/////AAAAtAAAAA8A////////AQD///////8AAAe1AAAADgASABEA//8BAAAAAAD//wAAB7YAAAAOAP//EQD//wEA//8AAP//AAAHtwAAAA4A//8RAP//AQD//wAA//8AAAe4AAAADgD//xEA//8BAP//AAD//wAAB7kAAAAOAP//EQD//wEA//8AAP//AAAHugAAAA4A//8RAP//AQD//wAA//8AAAe7AAAADgD//xEA//8BAP//AAD//wAAB7wAAAAOAP//EQD//wEA//8AAP//AAAHvQAAABAAEgARAP//AQAAAAAA//8AAAe+AAAABwD///////8AAP///////wAAB78AAAAHABIAEQD//wAAAAAAAP//AAAAwAAAAAcA//8RAP//AAD//wAA//8AAADBAAAABwD//xEA//8AAP//AAD//wAAAMIAAAAHAP//EQD//wAA//8AAP//AAAAwwAAAAcA//8RAP//AAD//wAA//8AAADEAAAABwD//xEA//8AAP//AAD//wAAAMUAAAAHAP//EQD//wAA//8AAP//AAAAxgAAAAcA//8RAP//AAD//wAA//8AAADHAAAABwASABEA//8AAAAAAAD//wAAAMgAAAAHAP///////wAA////////AAAHyQAAAAcA////////AAD///////8AAAfKAAAABwD///////8AAP///////wAAB8sAAAAHAP///////wAA////////AAAHzAAAAAcA////////AAD///////8AAAfNAAAABwD///////8AAP///////wAAB84AAAAHAP///////wAA////////AAAHzwAAAAcA////////AAD///////8AAAfQAAAABwD///////8AAP///////wAAB9EAAAAHAP///////wAA////////AAAH0gAAAAcA////////AAD///////8AAAfTAAAABwD///////8AAP///////wAAANQAAAAHAP///////wAA////////AAAA1QAAAAcA////////AAD///////8AAADWAAAABwD///////8AAP///////wAAANcAAAAHAP///////wAA////////AAAA2AAAAAcA////////AAD///////8AAADZAAAABwD///////8AAP///////wAAANoAAAAHAP///////wAA////////AAAA2wAAAAcA////////AAD///////8AAADcAAAABwD///////8AAP///////wAAAN0AAAAHABIAEQD//wAAAAAAAP//AAAA3gAAAAcA//8RAP//AAD//wAA//8AAADfAAAABwD//xEA//8AAP//AAD//wAAAOAAAAAHAP//EQD//wAA//8AAP//AAAA4QAAAAcA//8TAP//AAD//wAA//8AAADiAAAABwD//xEA//8AAP//AAD//wAAAOMAAAAHAP//EQD//wAA//8AAP//AAAA5AAAAAcA//8RAP//AAD//wAA//8AAADlAAAABwASABEA//8AAAAAAAD//wAAAOYAAAAHAP///////wAA////////AAAA5wAAAAcAEgARAP//AAAAAAAA//8AAADoAAAABwD//xEA//8AAP//AAD//wAAAOkAAAAHAP//EQD//wAA//8AAP//AAAA6gAAAAcA//8RAP//AAD//wAA//8AAADrAAAABwD//xMA//8AAP//AAD//wAAAOwAAAAHAP//EQD//wAA//8AAP//AAAA7QAAAAcA//8RAP//AAD//wAA//8AAADuAAAABwD//xEA//8AAP//AAD//wAAAO8AAAAHABIAEQD//wAAAAAAAP//AAAA8AAAAAcA////////AAD///////8AAADxAAAABwASAP////8AAAAA/////wAAAPIAAAAHAP///////wAA////////AAAA8wAAAAcA////////AAD///////8AAAD0AAAABwD///////8AAP///////wAAAPUAAAAHAP///////wAA////////AAAA9gAAAAcA////////AAD///////8AAAD3AAAABwD///////8AAP///////wAAAPgAAAAHAP///////wAA////////AAAA+QAAAAcAEgD/////AAAAAP////8AAAD6AAAABwD///////8AAP///////wAAAPsAAAAHABIA/////wAAAAD/////AAAA/AAAAAcA////////AAD///////8AAAD9AAAABwD///////8AAP///////wAAAP4AAAAHAP///////wAA////////AAAA/wAAAAcA////////AAD///////8AAAAAAQAABwD///////8AAP///////wAAAAEBAAAHAP///////wAA////////AAAAAgEAAAcA////////AAD///////8AAAADAQAABwASAP////8AAAAA/////wAAAAQBAAAHAP///////wAA////////AAAABQEAAAcAEgD/////AAAAAP////8AAAAGAQAABwD///////8AAP///////wAAAAcBAAAHAP////8FAAAA/////wAAAAAACAEAAAcA////////AAD///////8AAAAJAQAABwD///////8AAP///////wAAAAoBAAAHAP///////wAA////////AAAACwEAAAcA////////AAD///////8AAAAMAQAABwD///////8AAP///////wAAAA0BAAAHABIA/////wAAAAD/////AAAADgEAAAcA////////AAD///////8AAAAPAQAABwASAP////8AAAAA/////wAAABABAAAHAP///////wAA////////AAAAEQEAAAcA/////wUAAAD/////AAAAAAASAQAABwD///////8AAP///////wAAABMBAAAHAP///////wAA////////AAAAFAEAAAcA////////AAD///////8AAAAVAQAABwD///////8AAP///////wAAABYBAAAHAP///////wAA////////AAAAFwEAAAcAEgD/////AAAAAP////8AAAAYAQAABwD///////8AAP///////wAAABkBAAAHABIA/////wAAAAD/////AAAAGgEAAAcA////////AAD///////8AAAAbAQAABwD///////8AAP///////wAAABwBAAAHAP///////wAA////////AAAAHQEAAAcA////////AAD///////8AAAAeAQAABwD///////8AAP///////wAAAB8BAAAHAP///////wAA////////AAAAIAEAAAcA////////AAD///////8AAAAhAQAABwASAP////8AAAAA/////wAAACIBAAAHAP///////wAA////////AAAAIwEAAAcAEgD/////AAAAAP////8AAAAkAQAABwD///////8AAP///////wAAACUBAAAHAP///////wAA////////AAAAJgEAAAcA////////AAD///////8AAAAnAQAABwD///////8AAP///////wAAACgBAAAHAP///////wAA////////AAAAKQEAAAcA////////AAD///////8AAAAqAQAABwD///////8AAP///////wAAACsBAAAHABIA/////wAAAAD/////AAAALAEAAAcA////////AAD///////8AAAAtAQAABwASAP////8AAAAA/////wAAAC4BAAAHAP///////wAA////////AAAALwEAAAcA////////AAD///////8AAAAwAQAABwD///////8AAP///////wAAADEBAAAHAP///////wAA////////AAAAMgEAAAcA////////AAD///////8AAAAzAQAABwD///////8AAP///////wAAADQBAAAHAP///////wAA////////AAAANQEAAAcAEgD/////AAAAAP////8AAAA2AQAABwD///////8AAP///////wAAADcBAAAHABIA/////wAAAAD/////AAAAOAEAAAcA////////AAD///////8AAAA5AQAABwD///////8AAP///////wAAADoBAAAHAP///////wAA////////AAAAOwEAAAcA////////AAD///////8AAAA8AQAABwD///////8AAP///////wAAAD0BAAAHAP///////wAA////////AAAAPgEAAAcA////////AAD///////8AAAA/AQAABwASAP////8AAAAA/////wAAAEABAAAHAP///////wAA////////AAAAQQEAAAcAEgD/////AAAAAP////8AAABCAQAABwD///////8AAP///////wAAAEMBAAAHAP///////wAA////////AAAARAEAAAcA////////AAD///////8AAABFAQAABwD///////8AAP///////wAAAEYBAAAHAP////8GAAAA/////wAAAAAARwEAAAcA////////AAD///////8AAABIAQAABwD///////8AAP///////wAAAEkBAAAHABIA/////wAAAAD/////AAAASgEAAAcA////////AAD///////8AAABLAQAABwASAP////8AAAAA/////wAAAEwBAAAHAP///////wAA////////AAAATQEAAAcA////////AAD///////8AAABOAQAABwD///////8AAP///////wAAAE8BAAAHAP///////wAA////////AAAAUAEAAAcA/////wYAAAD/////AAAAAABRAQAABwD///////8AAP///////wAAAFIBAAAHAP///////wAA////////AAAAUwEAAAcAEgD/////AAAAAP////8AAABUAQAABwD///////8AAP///////wAAAFUBAAAHABIA/////wAAAAD/////AAAAVgEAAAcA////////AAD///////8AAABXAQAABwD///////8AAP///////wAAAFgBAAAHAP///////wAA////////AAAAWQEAAAcA////////AAD///////8AAABaAQAABwD///////8AAP///////wAAAFsBAAAHAP///////wAA////////AAAAXAEAAAcA////////AAD///////8AAABdAQAABwASAP////8AAAAA/////wAAAF4BAAAHAP///////wAA////////AAAAXwEAAAcAEgD/////AAAAAP////8AAABgAQAABwD///////8AAP///////wAAAGEBAAAHAP///////wAA////////AAAAYgEAAAcA////////AAD///////8AAABjAQAABwD///////8AAP///////wAAAGQBAAAHAP///////wAA////////AAAAZQEAAAcA////////AAD///////8AAABmAQAABwD///////8AAP///////wAAAGcBAAAHABIA/////wAAAAD/////AAAAaAEAAAcA////////AAD///////8AAABpAQAABwASAP////8AAAAA/////wAAAGoBAAAHAP///////wAA////////AAAAawEAAAcA////////AAD///////8AAABsAQAABwD///////8AAP///////wAAAG0BAAAHAP///////wAA////////AAAAbgEAAAcA////////AAD///////8AAABvAQAABwD///////8AAP///////wAAAHABAAAHAP///////wAA////////AAAAcQEAAAcAEgD/////AAAAAP////8AAAByAQAABwD///////8AAP///////wAAAHMBAAAHABIA/////wAAAAD/////AAAAdAEAAAcA////////AAD///////8AAAB1AQAABwD///////8AAP///////wAAAHYBAAAHAP///////wAA////////AAAAdwEAAAcA////////AAD///////8AAAB4AQAABwD///////8AAP///////wAAAHkBAAAHAP///////wAA////////AAAAegEAAAcA////////AAD///////8AAAB7AQAABwASAP////8AAAAA/////wAAAHwBAAAHAP///////wAA////////AAAAfQEAAAcAEgARAP//AAAAAAAA//8AAAB+AQAABwD//xEA//8AAP//AAD//wAAAH8BAAAHAP//EQD//wAA//8AAP//AAAAgAEAAAcA//8RAP//AAD//wAA//8AAACBAQAABwD//xEA//8AAP//AAD//wAAAIIBAAAHAP//EQD//wAA//8AAP//AAAAgwEAAAcA//8RAP//AAD//wAA//8AAACEAQAABwD//xEA//8AAP//AAD//wAAAIUBAAAHABIAEQD//wAAAAAAAP//AAAAhgEAAAcA////////AAD///////8AAACHAQAABwASABEA//8AAAAAAAD//wAAAIgBAAAHAP//EQD//wAA//8AAP//AAAAiQEAAAcA//8RAP//AAD//wAA//8AAACKAQAABwD//xEA//8AAP//AAD//wAAAIsBAAAHAP//EQD//wAA//8AAP//AAAAjAEAAAcA//8RAP//AAD//wAA//8AAACNAQAABwD//xEA//8AAP//AAD//wAAAI4BAAAHAP//EQD//wAA//8AAP//AAAAjwEAAAcAEgARAP//AAAAAAAA//8AAAA=
+  nodes:
+    - {id: 0,position: [2,2,0],type: 0,rank: 1,flags: 0,reserved: 0,priority: 1,links: [1,3,4,-1,-1]}
+    - {id: 1,position: [7,2,0],type: 0,rank: 0,flags: 1,reserved: 0,priority: 1,links: [0,2,4,-1,-1]}
+    - {id: 2,position: [7,7,0],type: 0,rank: 0,flags: 1,reserved: 0,priority: 1,links: [1,3,5,-1,-1]}
+    - {id: 3,position: [2,7,0],type: 0,rank: 1,flags: 0,reserved: 0,priority: 1,links: [0,2,5,-1,-1]}
+    - {id: 4,position: [5,2,0],type: 0,rank: 0,flags: 1,reserved: 0,priority: 0,links: [0,1,5,-1,-1]}
+    - {id: 5,position: [5,7,0],type: 0,rank: 0,flags: 1,reserved: 0,priority: 0,links: [2,3,4,-1,-1]}
+    - {id: 6,position: [12,2,0],type: 0,rank: 1,flags: 0,reserved: 0,priority: 1,links: [7,9,10,-1,-1]}
+    - {id: 7,position: [17,2,0],type: 0,rank: 0,flags: 1,reserved: 0,priority: 1,links: [6,8,10,-1,-1]}
+    - {id: 8,position: [17,7,0],type: 0,rank: 0,flags: 1,reserved: 0,priority: 1,links: [7,9,11,-1,-1]}
+    - {id: 9,position: [12,7,0],type: 0,rank: 1,flags: 0,reserved: 0,priority: 1,links: [6,8,11,-1,-1]}
+    - {id: 10,position: [15,2,0],type: 0,rank: 0,flags: 1,reserved: 0,priority: 0,links: [6,7,11,-1,-1]}
+    - {id: 11,position: [15,7,0],type: 0,rank: 0,flags: 1,reserved: 0,priority: 0,links: [8,9,10,-1,-1]}
+    - {id: 12,position: [2,12,0],type: 0,rank: 1,flags: 0,reserved: 0,priority: 1,links: [13,15,16,-1,-1]}
+    - {id: 13,position: [7,12,0],type: 0,rank: 0,flags: 1,reserved: 0,priority: 1,links: [12,14,16,-1,-1]}
+    - {id: 14,position: [7,17,0],type: 0,rank: 0,flags: 1,reserved: 0,priority: 1,links: [13,15,17,-1,-1]}
+    - {id: 15,position: [2,17,0],type: 0,rank: 1,flags: 0,reserved: 0,priority: 1,links: [12,14,17,-1,-1]}
+    - {id: 16,position: [5,12,0],type: 0,rank: 0,flags: 1,reserved: 0,priority: 0,links: [12,13,17,-1,-1]}
+    - {id: 17,position: [5,17,0],type: 0,rank: 0,flags: 1,reserved: 0,priority: 0,links: [14,15,16,-1,-1]}
+    - {id: 18,position: [12,12,0],type: 0,rank: 1,flags: 0,reserved: 0,priority: 1,links: [19,21,22,-1,-1]}
+    - {id: 19,position: [17,12,0],type: 0,rank: 0,flags: 1,reserved: 0,priority: 1,links: [18,20,22,-1,-1]}
+    - {id: 20,position: [17,17,0],type: 0,rank: 0,flags: 1,reserved: 0,priority: 1,links: [19,21,23,-1,-1]}
+    - {id: 21,position: [12,17,0],type: 0,rank: 1,flags: 0,reserved: 0,priority: 1,links: [18,20,23,-1,-1]}
+    - {id: 22,position: [15,12,0],type: 0,rank: 0,flags: 1,reserved: 0,priority: 0,links: [18,19,23,-1,-1]}
+    - {id: 23,position: [15,17,0],type: 0,rank: 0,flags: 1,reserved: 0,priority: 0,links: [20,21,22,-1,-1]}
+    - {id: 24,position: [3,3,0],type: 0,rank: 1,flags: 0,reserved: 0,priority: 1,links: [25,27,28,-1,-1]}
+    - {id: 25,position: [6,3,0],type: 0,rank: 1,flags: 0,reserved: 0,priority: 1,links: [24,26,29,-1,-1]}
+    - {id: 26,position: [6,6,0],type: 0,rank: 1,flags: 0,reserved: 0,priority: 1,links: [25,27,29,-1,-1]}
+    - {id: 27,position: [3,6,0],type: 0,rank: 1,flags: 0,reserved: 0,priority: 1,links: [24,26,28,-1,-1]}
+    - {id: 28,position: [4,8,0],type: 0,rank: 0,flags: 1,reserved: 0,priority: 0,links: [24,27,29,-1,-1]}
+    - {id: 29,position: [5,8,0],type: 0,rank: 0,flags: 1,reserved: 0,priority: 0,links: [25,26,28,-1,-1]}
+  units:
+    - id: 1
+      genUnitType: SOLDIER
+      genUnitArmor: STR_SF_SURVEY_ARMOR
+      faction: 0
+      status: 0
+      position: [3,3,0]
+      direction: 7
+      directionTurret: 7
+      tu: 64
+      health: 34
+      mana: 3
+      stunlevel: 0
+      energy: 68
+      morale: 100
+      armor: [12,10,10,8,5]
+      fatalWounds: [0,0,0,0,0,0]
+      fire: 0
+      expBravery: 0
+      expReactions: 0
+      expFiring: 0
+      expThrowing: 0
+      expPsiSkill: 0
+      expPsiStrength: 0
+      expMana: 0
+      expMelee: 0
+      currStats:
+        tu: 64
+        stamina: 68
+        health: 34
+        bravery: 40
+        reactions: 54
+        firing: 60
+        throwing: 32
+        strength: 32
+        psiStrength: 5
+        psiSkill: 15
+        melee: 24
+        mana: 3
+      visible: true
+      turnsSinceSpotted: 255
+      turnsLeftSpottedForSnipers: 0
+      turnsSinceStunned: 255
+      rankInt: 1
+      rankIntUnified: 1
+      moraleRestored: 0
+      killedBy: 0
+      motionPoints: 0
+      activeHand: STR_RIGHT_HAND
+      tempUnitStatistics: ~
+    - id: 2
+      genUnitType: SOLDIER
+      genUnitArmor: STR_SF_SURVEY_ARMOR
+      faction: 0
+      status: 0
+      position: [6,3,0]
+      direction: 7
+      directionTurret: 7
+      tu: 68
+      health: 44
+      mana: 1
+      stunlevel: 0
+      energy: 55
+      morale: 100
+      armor: [12,10,10,8,5]
+      fatalWounds: [0,0,0,0,0,0]
+      fire: 0
+      expBravery: 0
+      expReactions: 0
+      expFiring: 0
+      expThrowing: 0
+      expPsiSkill: 0
+      expPsiStrength: 0
+      expMana: 0
+      expMelee: 0
+      currStats:
+        tu: 68
+        stamina: 55
+        health: 44
+        bravery: 40
+        reactions: 50
+        firing: 54
+        throwing: 54
+        strength: 27
+        psiStrength: 6
+        psiSkill: 8
+        melee: 30
+        mana: 1
+      visible: true
+      turnsSinceSpotted: 255
+      turnsLeftSpottedForSnipers: 0
+      turnsSinceStunned: 255
+      rankInt: 1
+      rankIntUnified: 1
+      moraleRestored: 0
+      killedBy: 0
+      motionPoints: 0
+      activeHand: STR_RIGHT_HAND
+      tempUnitStatistics: ~
+    - id: 3
+      genUnitType: SOLDIER
+      genUnitArmor: STR_SF_SURVEY_ARMOR
+      faction: 0
+      status: 0
+      position: [6,6,0]
+      direction: 7
+      directionTurret: 7
+      tu: 61
+      health: 36
+      mana: 1
+      stunlevel: 0
+      energy: 68
+      morale: 100
+      armor: [12,10,10,8,5]
+      fatalWounds: [0,0,0,0,0,0]
+      fire: 0
+      expBravery: 0
+      expReactions: 0
+      expFiring: 0
+      expThrowing: 0
+      expPsiSkill: 0
+      expPsiStrength: 0
+      expMana: 0
+      expMelee: 0
+      currStats:
+        tu: 61
+        stamina: 68
+        health: 36
+        bravery: 40
+        reactions: 34
+        firing: 58
+        throwing: 46
+        strength: 28
+        psiStrength: 15
+        psiSkill: 18
+        melee: 29
+        mana: 1
+      visible: true
+      turnsSinceSpotted: 255
+      turnsLeftSpottedForSnipers: 0
+      turnsSinceStunned: 255
+      rankInt: 1
+      rankIntUnified: 1
+      moraleRestored: 0
+      killedBy: 0
+      motionPoints: 0
+      activeHand: STR_RIGHT_HAND
+      tempUnitStatistics: ~
+    - id: 4
+      genUnitType: SOLDIER
+      genUnitArmor: STR_SF_SURVEY_ARMOR
+      faction: 0
+      status: 0
+      position: [3,6,0]
+      direction: 6
+      directionTurret: 6
+      tu: 61
+      health: 43
+      mana: 0
+      stunlevel: 0
+      energy: 60
+      morale: 100
+      armor: [12,10,10,8,5]
+      fatalWounds: [0,0,0,0,0,0]
+      fire: 0
+      expBravery: 0
+      expReactions: 0
+      expFiring: 0
+      expThrowing: 0
+      expPsiSkill: 0
+      expPsiStrength: 0
+      expMana: 0
+      expMelee: 0
+      currStats:
+        tu: 61
+        stamina: 60
+        health: 43
+        bravery: 60
+        reactions: 38
+        firing: 52
+        throwing: 43
+        strength: 36
+        psiStrength: 5
+        psiSkill: 18
+        melee: 45
+        mana: 0
+      visible: true
+      turnsSinceSpotted: 255
+      turnsLeftSpottedForSnipers: 0
+      turnsSinceStunned: 255
+      rankInt: 1
+      rankIntUnified: 1
+      moraleRestored: 0
+      killedBy: 0
+      motionPoints: 0
+      activeHand: STR_RIGHT_HAND
+      tempUnitStatistics: ~
+    - id: 1000000
+      genUnitType: STR_SF_PROBE
+      genUnitArmor: STR_SF_PROBE_ARMOR
+      faction: 1
+      status: 0
+      position: [17,2,0]
+      direction: 0
+      directionTurret: 0
+      tu: 54
+      health: 24
+      mana: 0
+      stunlevel: 0
+      energy: 75
+      morale: 100
+      armor: [4,3,3,2,2]
+      fatalWounds: [0,0,0,0,0,0]
+      fire: 0
+      expBravery: 0
+      expReactions: 0
+      expFiring: 0
+      expThrowing: 0
+      expPsiSkill: 0
+      expPsiStrength: 0
+      expMana: 0
+      expMelee: 0
+      currStats:
+        tu: 54
+        stamina: 75
+        health: 24
+        bravery: 75
+        reactions: 46
+        firing: 24
+        throwing: 0
+        strength: 35
+        psiStrength: 0
+        psiSkill: 0
+        melee: 32
+        mana: 0
+      turnsSinceSpotted: 255
+      turnsLeftSpottedForSnipers: 0
+      turnsSinceStunned: 255
+      rankInt: 0
+      rankIntUnified: 0
+      moraleRestored: 0
+      AI: {fromNode: 7,toNode: -1,AIMode: 0,wasHitBy: []}
+      killedBy: 1
+      motionPoints: 0
+      activeHand: STR_RIGHT_HAND
+      tempUnitStatistics: ~
+    - id: 1000001
+      genUnitType: STR_SF_PROBE
+      genUnitArmor: STR_SF_PROBE_ARMOR
+      faction: 1
+      status: 0
+      position: [7,12,0]
+      direction: 2
+      directionTurret: 2
+      tu: 54
+      health: 24
+      mana: 0
+      stunlevel: 0
+      energy: 75
+      morale: 100
+      armor: [4,3,3,2,2]
+      fatalWounds: [0,0,0,0,0,0]
+      fire: 0
+      expBravery: 0
+      expReactions: 0
+      expFiring: 0
+      expThrowing: 0
+      expPsiSkill: 0
+      expPsiStrength: 0
+      expMana: 0
+      expMelee: 0
+      currStats:
+        tu: 54
+        stamina: 75
+        health: 24
+        bravery: 75
+        reactions: 46
+        firing: 24
+        throwing: 0
+        strength: 35
+        psiStrength: 0
+        psiSkill: 0
+        melee: 32
+        mana: 0
+      turnsSinceSpotted: 255
+      turnsLeftSpottedForSnipers: 0
+      turnsSinceStunned: 255
+      rankInt: 0
+      rankIntUnified: 0
+      moraleRestored: 0
+      AI: {fromNode: 13,toNode: -1,AIMode: 0,wasHitBy: []}
+      killedBy: 1
+      motionPoints: 0
+      activeHand: STR_RIGHT_HAND
+      tempUnitStatistics: ~
+    - id: 1000002
+      genUnitType: STR_SF_PROBE
+      genUnitArmor: STR_SF_PROBE_ARMOR
+      faction: 1
+      status: 0
+      position: [17,7,0]
+      direction: 0
+      directionTurret: 0
+      tu: 54
+      health: 24
+      mana: 0
+      stunlevel: 0
+      energy: 75
+      morale: 100
+      armor: [4,3,3,2,2]
+      fatalWounds: [0,0,0,0,0,0]
+      fire: 0
+      expBravery: 0
+      expReactions: 0
+      expFiring: 0
+      expThrowing: 0
+      expPsiSkill: 0
+      expPsiStrength: 0
+      expMana: 0
+      expMelee: 0
+      currStats:
+        tu: 54
+        stamina: 75
+        health: 24
+        bravery: 75
+        reactions: 46
+        firing: 24
+        throwing: 0
+        strength: 35
+        psiStrength: 0
+        psiSkill: 0
+        melee: 32
+        mana: 0
+      turnsSinceSpotted: 255
+      turnsLeftSpottedForSnipers: 0
+      turnsSinceStunned: 255
+      rankInt: 0
+      rankIntUnified: 0
+      moraleRestored: 0
+      AI: {fromNode: 8,toNode: -1,AIMode: 0,wasHitBy: []}
+      killedBy: 1
+      motionPoints: 0
+      activeHand: STR_RIGHT_HAND
+      tempUnitStatistics: ~
+  items:
+    - id: 0
+      type: STR_SF_CELL
+      ammoqty: 8
+      XCOMProperty: true
+    - id: 1
+      type: STR_SF_CELL
+      owner: 1
+      inventoryslot: STR_BELT
+      inventoryX: 0
+      inventoryY: 0
+      ammoqty: 8
+      XCOMProperty: true
+    - id: 2
+      type: STR_SF_SURVEY_TOOL
+      owner: 1
+      inventoryslot: STR_RIGHT_HAND
+      ammoItem: 0
+      ammoItemSlots: [0,2,2,2]
+      XCOMProperty: true
+    - id: 3
+      type: STR_SF_SURVEY_TOOL
+      owner: 1000000
+      inventoryslot: STR_RIGHT_HAND
+      ammoItem: 4
+      ammoItemSlots: [4,3,3,3]
+    - id: 4
+      type: STR_SF_CELL
+      ammoqty: 8
+    - id: 5
+      type: STR_SF_CELL
+      owner: 1000000
+      inventoryslot: STR_BELT
+      inventoryX: 0
+      inventoryY: 0
+      ammoqty: 8
+    - id: 6
+      type: STR_SF_SURVEY_TOOL
+      owner: 1000001
+      inventoryslot: STR_RIGHT_HAND
+      ammoItem: 7
+      ammoItemSlots: [7,6,6,6]
+    - id: 7
+      type: STR_SF_CELL
+      ammoqty: 8
+    - id: 8
+      type: STR_SF_CELL
+      owner: 1000001
+      inventoryslot: STR_BELT
+      inventoryX: 0
+      inventoryY: 0
+      ammoqty: 8
+    - id: 9
+      type: STR_SF_SURVEY_TOOL
+      owner: 1000002
+      inventoryslot: STR_RIGHT_HAND
+      ammoItem: 10
+      ammoItemSlots: [10,9,9,9]
+    - id: 10
+      type: STR_SF_CELL
+      ammoqty: 8
+    - id: 11
+      type: STR_SF_CELL
+      owner: 1000002
+      inventoryslot: STR_BELT
+      inventoryX: 0
+      inventoryY: 0
+      ammoqty: 8
+  itemsSpecial: []
+  tuReserved: 0
+  kneelReserved: false
+  depth: 0
+  ambience: -1
+  ambientVolume: 0.5
+  ambienceRandom: []
+  minAmbienceRandomDelay: 20
+  maxAmbienceRandomDelay: 60
+  currentAmbienceDelay: 270
+  music: ''
+  baseItems:
+    STR_SF_CELL: 2
+    STR_SF_PROBE: 1
+    STR_SF_SURVEY_TOOL: 1
+  turnLimit: 0
+  chronoTrigger: 0
+  cheatTurn: 20
+  togglePersonalLight: true
+  toggleNightVision: false
+  toggleBrightness: 0

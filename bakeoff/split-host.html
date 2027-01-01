@@ -1,4 +1,4 @@
-<!doctype html><meta charset="utf-8"><title>OXCE bake-off split-module host (round 2)</title>
+<!doctype html><meta charset="utf-8"><title>OXCE bake-off split-module host (rounds 2-3)</title>
 <style>body{margin:8px;font:14px system-ui}canvas{display:block;width:640px;height:400px;image-rendering:pixelated;background:black}pre{max-height:180px;overflow:auto}</style>
 <button id="start" disabled>Start real engine</button><canvas id="canvas" width="640" height="400" tabindex="0"></canvas><pre id="log"></pre>
 <script type="module">
@@ -21,28 +21,74 @@
 // the same name. Every stub call is recorded in __splitStubCalls: the
 // perf harness reports the count as the split guard evidence (a stub
 // call during boot means a startup-reachable function was deferred).
+//
+// Round 3 (R3-2) adds a lazy mode (?lazy=1): the secondary is NOT
+// fetched, compiled or instantiated before main runs. Placeholder
+// stubs record any call that arrives while the secondary is unloaded
+// (in __splitLazy.stubCallsWhileUnloaded) and then throw, because a
+// synchronous Wasm call cannot wait for an asynchronous load — that
+// record is the measurement: it names exactly which deferred function
+// a lazy host would have to pre-load or synchronously fetch for. The
+// harness triggers the on-demand load explicitly, after the scenario,
+// through __splitLoadSecondary(), whose phase timings (fetch /
+// compile / instantiate) land in __splitLazy.
 globalThis.__output=[];globalThis.__failure=null;globalThis.__exit=null;
 globalThis.__splitStubCalls=[];globalThis.__splitSecondary=null;globalThis.__splitInfo=null;
+globalThis.__splitLazy=null;globalThis.__splitLoadSecondary=null;
 globalThis.__wasmInstance=null;
 globalThis.__wasmMemoryBytes=()=>{try{const m=globalThis.__wasmInstance&&globalThis.__wasmInstance.exports.memory;return m?m.buffer.byteLength:null}catch{return null}};
 const log=(s)=>{__output.push(String(s));document.querySelector('#log').textContent=__output.join('\n')};
 const hash=async b=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',b)),x=>x.toString(16).padStart(2,'0')).join('');
 try{
  const params=new URL(location.href).searchParams,mode=params.get('mode')||'game',variant=params.get('variant')||'stock';
+ const lazy=params.get('lazy')==='1';
  if(variant!=='stock'||!['game','load'].includes(mode))throw Error('Unknown experiment');
+ globalThis.__splitLazy={mode:lazy?'lazy':'eager',stubCallsWhileUnloaded:[],loadedAtMs:null,loadReason:null,fetchMs:null,fetchAndCompileMs:null,instantiateMs:null};
  const identity=await (await fetch(`./${variant}/runtime-engine.json`)).json();
  if(!identity.secondaryWasmSha256)throw Error('runtime-engine.json has no secondary module (not a split build)');
  const wasm=new Uint8Array(await (await fetch(`./${variant}/openxcom.wasm`)).arrayBuffer());
  if(await hash(wasm)!==identity.wasmSha256)throw Error('WASM digest differs');
- const secondaryBytes=new Uint8Array(await (await fetch(`./${variant}/openxcom.secondary.wasm`)).arrayBuffer());
- if(await hash(secondaryBytes)!==identity.secondaryWasmSha256)throw Error('Secondary WASM digest differs');
+ let secondaryBytes=null,secondaryModule=null,primaryInstance=null;
+ if(!lazy){
+  secondaryBytes=new Uint8Array(await (await fetch(`./${variant}/openxcom.secondary.wasm`)).arrayBuffer());
+  if(await hash(secondaryBytes)!==identity.secondaryWasmSha256)throw Error('Secondary WASM digest differs');
+ }
  const factoryBytes=await (await fetch(`./${variant}/openxcom.mjs`)).arrayBuffer();
  if(await hash(factoryBytes)!==identity.factorySha256)throw Error('Factory digest differs');
  const factoryURL=URL.createObjectURL(new Blob([factoryBytes],{type:'text/javascript'}));
  const {default:createOpenXcom}=await import(factoryURL);
  URL.revokeObjectURL(factoryURL);
  globalThis.__verifiedBlobImport=true;
- const secondaryModule=await WebAssembly.compile(secondaryBytes);
+ if(!lazy)secondaryModule=await WebAssembly.compile(secondaryBytes);
+ // On-demand secondary loader. In eager mode it runs inside
+ // instantiateWasm before the glue is handed the primary (the round-2
+ // behaviour); in lazy mode the harness calls it explicitly through
+ // __splitLoadSecondary once the scenario is over. Phase timings are
+ // recorded relative to the call.
+ const loadSecondary=async(reason)=>{
+  if(globalThis.__splitSecondary)return globalThis.__splitLazy;
+  const rec=globalThis.__splitLazy,t0=performance.now();
+  if(!secondaryBytes){
+   secondaryBytes=new Uint8Array(await (await fetch(`./${variant}/openxcom.secondary.wasm`)).arrayBuffer());
+   if(await hash(secondaryBytes)!==identity.secondaryWasmSha256)throw Error('Secondary WASM digest differs');
+  }
+  rec.fetchMs=performance.now()-t0;
+  if(!secondaryModule)secondaryModule=await WebAssembly.compile(secondaryBytes);
+  rec.fetchAndCompileMs=performance.now()-t0;
+  const secImports={};
+  for(const imp of WebAssembly.Module.imports(secondaryModule)){
+   const bag=secImports[imp.module]=secImports[imp.module]||{};
+   const value=primaryInstance.exports[imp.name];
+   if(value===undefined)throw Error('secondary import not exported by primary: '+imp.module+'.'+imp.name);
+   bag[imp.name]=value;
+  }
+  const secondary=await WebAssembly.instantiate(secondaryModule,secImports);
+  globalThis.__splitSecondary=secondary;
+  globalThis.__splitInfo={primaryExports:Object.keys(primaryInstance.exports).length,secondaryExports:Object.keys(secondary.exports).length};
+  rec.instantiateMs=performance.now()-t0;rec.loadedAtMs=performance.now();rec.loadReason=reason;
+  return rec;
+ };
+ globalThis.__splitLoadSecondary=loadSecondary;
  const files=[];
  globalThis.__input=await (await fetch('./smoke-input.json')).json();
  for(let i=0;i<__input.files.length;i+=16){
@@ -71,6 +117,7 @@ try{
        bag[imp.name]=(...a)=>{
         globalThis.__splitStubCalls.push(imp.module+'.'+imp.name);
         const sec=globalThis.__splitSecondary;
+        if(!sec&&lazy)globalThis.__splitLazy.stubCallsWhileUnloaded.push({name:imp.module+'.'+imp.name,atMs:performance.now()});
         const fn=sec&&sec.exports[imp.name];
         if(!fn)throw Error('split placeholder called before secondary load: '+imp.name);
         return fn(...a);
@@ -84,16 +131,8 @@ try{
      // properties of undefined (reading 'exports')".
      const primary=await WebAssembly.instantiate(primaryModule,imports);
      globalThis.__wasmInstance=primary;
-     const secImports={};
-     for(const imp of WebAssembly.Module.imports(secondaryModule)){
-      const bag=secImports[imp.module]=secImports[imp.module]||{};
-      const value=primary.exports[imp.name];
-      if(value===undefined)throw Error('secondary import not exported by primary: '+imp.module+'.'+imp.name);
-      bag[imp.name]=value;
-     }
-     const secondary=await WebAssembly.instantiate(secondaryModule,secImports);
-     globalThis.__splitSecondary=secondary;
-     globalThis.__splitInfo={primaryExports:Object.keys(primary.exports).length,secondaryExports:Object.keys(secondary.exports).length};
+     primaryInstance=primary;
+     if(!lazy)await loadSecondary('pre-load');
      successCallback(primary);
     }catch(e){globalThis.__failure=String(e);log('split instantiate failed: '+e)}
    })();

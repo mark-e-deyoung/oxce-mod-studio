@@ -1,17 +1,21 @@
-name: OXCE Wasm bake-off (round 2)
+name: OXCE Wasm bake-off (round 3)
 
-# Round 2 of the OXCE Wasm bake-off (see bakeoff/README.md). Round 1
-# (size-only) established: A0 baseline Brotli q11 = 2,776,315 bytes,
-# A1 (LTO + link -Os) rejected, A2 (tuned wasm-opt) a marginal win,
-# A3 (native exceptions under Asyncify) unbuildable, A4 (SIMD)
-# size-neutral with its runtime case unmeasured. Round 2 wires the
-# Signal Frontier content staging into the boot/perf harness so the
-# startup / frame / memory metrics are actually measured, and adds:
-#   A5/A6  initial-memory right-sizing (128 / 64 MiB + growth)   (R2-2)
-#   A7     -fwasm-exceptions + JSPI instead of Asyncify          (R2-4)
-#   A8     Binaryen wasm-split module split (primary measured)   (R2-3)
-# A0 and A4 are rebuilt unchanged so the perf numbers compare against
-# the same binaries round 1 sized.
+# Round 3 of the OXCE Wasm bake-off (see bakeoff/README.md). Round 2
+# established: A5 (128 MiB + growth) peak memory -44% at neutral size
+# (adoption approved and staged separately), A7 (JSPI + native
+# exceptions) Brotli -31.14% and the fastest menu, A8 split primary
+# -71% but with its keep-list curation unproven (16,744 of 20,095 keep
+# entries never matched) and lazy loading unmeasured, and no
+# Battlescape fixture in existence. Round 3:
+#   A9   A7's recipe + A5's memory settings combined        (R3-1)
+#   A8b  A8 rebuilt with the wasm-opt --symbolmap keep list,
+#        plus a lazy secondary-load measurement             (R3-2)
+#   A0/A4/A9 also run the new Battlescape scenario on the
+#        committed battle save fixture; A4's run is the SIMD
+#        Battlescape retest its round-2 closure lacked      (R3-3)
+# A0 is rebuilt unchanged as this run's reference; A4 is rebuilt
+# unchanged for the retest. A5/A6/A7/A8 are not rebuilt — their
+# round-2 numbers stand.
 #
 # Inputs are all public and pinned:
 #   engine   MeridianOXC/OpenXcom 668880bb756852f0734cfe92e438e400080a2f4d
@@ -146,7 +150,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        arm: [A4, A5, A6, A7, A8]
+        arm: [A4, A9, A8b]
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
@@ -187,8 +191,9 @@ jobs:
       - name: Record failure stub for the combine step
         if: failure()
         run: |
-          # Prefer a precise stub written by the build itself (A8's
-          # SPLIT_NOT_RUN carries the exact blocker) over the generic one.
+          # Prefer a precise stub written by the build itself (the
+          # split arms' SPLIT_NOT_RUN carries the exact blocker) over
+          # the generic one.
           if [ -s "$RUNNER_TEMP/bakeoff/results-${{ matrix.arm }}.json" ]; then
             cp "$RUNNER_TEMP/bakeoff/results-${{ matrix.arm }}.json" \
                "$RUNNER_TEMP/results-${{ matrix.arm }}.json"
@@ -235,7 +240,7 @@ jobs:
       - name: Stage and measure every arm
         run: |
           set -uo pipefail
-          for arm in A0 A4 A5 A6 A7 A8; do
+          for arm in A0 A4 A9 A8b; do
             dist="$RUNNER_TEMP/dists/bakeoff-wasm-$arm"
             out="$RUNNER_TEMP/perf-out/$arm"
             mkdir -p "$out"
@@ -245,14 +250,15 @@ jobs:
               continue
             fi
             host=perf-host.html
-            if [ "$arm" = A8 ]; then host=split-host.html; fi
+            tmout=1500
+            if [ "$arm" = A8b ]; then host=split-host.html; tmout=2400; fi
             if ! bash bakeoff/stage-boot.sh "$dist" "$RUNNER_TEMP/content" \
                  "$RUNNER_TEMP/perf-work/$arm" "$GITHUB_SHA"; then
               printf '{"arm": "%s", "status": "NOT_RUN", "errors": ["stage-boot.sh failed; see this job log"]}\n' \
                 "$arm" > "$out/perf-$arm.json"
               continue
             fi
-            timeout --signal=TERM 1500 node bakeoff/perf-test.mjs \
+            timeout --signal=TERM $tmout node bakeoff/perf-test.mjs \
               "$RUNNER_TEMP/perf-work/$arm/dist" "$arm" "$out" \
               --host "$host" --scenario-seconds 20 || true
             test -s "$out/perf-$arm.json" || \
@@ -269,7 +275,7 @@ jobs:
           if-no-files-found: warn
 
   combine:
-    name: Combine round-2 results
+    name: Combine round-3 results
     needs: [build-baseline, build-arms, boot-perf]
     if: always()
     runs-on: ubuntu-24.04
@@ -288,17 +294,17 @@ jobs:
         with:
           name: bakeoff-perf
           path: ${{ runner.temp }}/all-perf
-      - name: Build the combined round-2 results table
+      - name: Build the combined round-3 results table
         run: |
           ls -la "$RUNNER_TEMP/all-results" "$RUNNER_TEMP/all-perf" || true
-          python3 bakeoff/combine2.py "$RUNNER_TEMP/all-results" \
+          python3 bakeoff/combine3.py "$RUNNER_TEMP/all-results" \
             "$RUNNER_TEMP/all-perf" "$RUNNER_TEMP/combined"
-          cat "$RUNNER_TEMP/combined/results-r2.md" >> "$GITHUB_STEP_SUMMARY"
+          cat "$RUNNER_TEMP/combined/results-r3.md" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
-          name: bakeoff-results-r2
+          name: bakeoff-results-r3
           path: |
-            ${{ runner.temp }}/combined/results-r2.json
-            ${{ runner.temp }}/combined/results-r2.md
+            ${{ runner.temp }}/combined/results-r3.json
+            ${{ runner.temp }}/combined/results-r3.md
           retention-days: 30
           if-no-files-found: error
