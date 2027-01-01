@@ -21,7 +21,7 @@ ARM_TITLES = {
     "A0": "baseline (round-1 recipe)",
     "A4": "+SIMD (round-1 arm, perf measured now)",
     "A5": "initial memory 128 MiB + growth (R2-2)",
-    "A6": "initial memory 64 MiB + growth (R2-2)",
+    "A6": "initial memory 80 MiB + growth (R2-2; 64 MiB is below the link floor)",
     "A7": "native exceptions + JSPI, no Asyncify (R2-4)",
     "A8": "module split, primary module (R2-3)",
 }
@@ -80,7 +80,7 @@ def verdict(arm_id, arm, perf, base_perf):
     notes = []
     if arm_id in ("A5", "A6"):
         peak = scen.get("peakTotalBytes")
-        base_peak = (base_perf or {}).get("scenario", {}).get("peakTotalBytes")
+        base_peak = ((base_perf or {}).get("scenario") or {}).get("peakTotalBytes")
         if scen.get("status") == "NOT_RUN" or peak is None:
             notes.append("scenario NOT_RUN, peak memory unmeasured")
         elif base_peak:
@@ -90,7 +90,7 @@ def verdict(arm_id, arm, perf, base_perf):
             notes.append(f"peak memory {mb(peak)}; scenario completed")
     if arm_id == "A4":
         raf = scen.get("rafMeanMs")
-        base_raf = (base_perf or {}).get("scenario", {}).get("rafMeanMs")
+        base_raf = ((base_perf or {}).get("scenario") or {}).get("rafMeanMs")
         if raf and base_raf:
             notes.append(f"scenario rAF mean {raf:.2f} ms vs baseline {base_raf:.2f} ms "
                          f"({pct(raf - base_raf, base_raf)})")

@@ -23,6 +23,8 @@
 // call during boot means a startup-reachable function was deferred).
 globalThis.__output=[];globalThis.__failure=null;globalThis.__exit=null;
 globalThis.__splitStubCalls=[];globalThis.__splitSecondary=null;globalThis.__splitInfo=null;
+globalThis.__wasmInstance=null;
+globalThis.__wasmMemoryBytes=()=>{try{const m=globalThis.__wasmInstance&&globalThis.__wasmInstance.exports.memory;return m?m.buffer.byteLength:null}catch{return null}};
 const log=(s)=>{__output.push(String(s));document.querySelector('#log').textContent=__output.join('\n')};
 const hash=async b=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',b)),x=>x.toString(16).padStart(2,'0')).join('');
 try{
@@ -76,6 +78,7 @@ try{
       }
      }
      const primary=await WebAssembly.instantiate(primaryModule,imports);
+     globalThis.__wasmInstance=primary.instance;
      const secImports={};
      for(const imp of WebAssembly.Module.imports(secondaryModule)){
       const bag=secImports[imp.module]=secImports[imp.module]||{};

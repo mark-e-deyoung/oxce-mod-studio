@@ -132,13 +132,20 @@ ARMS = {
     },
     "A6": {
         "description": (
-            "Round 2 (R2-2): initial-memory right-sizing, 64 MiB. Same "
-            "form as A5 with a quarter of the baseline reservation."
+            "Round 2 (R2-2): initial-memory right-sizing, lower step. "
+            "The brief's 64 MiB step is infeasible for this engine and "
+            "that is a measured finding, not a defect: round-2 run 1's "
+            "link failed with 'wasm-ld: error: initial memory too "
+            "small, 73448496 bytes needed' — the static floor (data + "
+            "stack + statics) is ~70.05 MiB, above the 64 MiB "
+            "reservation. The arm therefore tests 80 MiB, the nearest "
+            "round step above the floor, with the same growth setting "
+            "as A5."
         ),
         "engine": [],
         "adapt": [
-            (P_MEM, '-sINITIAL_MEMORY=67108864 -sALLOW_MEMORY_GROWTH=1',
-             "engine link: INITIAL_MEMORY 256 MiB -> 64 MiB, add ALLOW_MEMORY_GROWTH=1"),
+            (P_MEM, '-sINITIAL_MEMORY=83886080 -sALLOW_MEMORY_GROWTH=1',
+             "engine link: INITIAL_MEMORY 256 MiB -> 80 MiB (64 MiB is below the 73448496-byte wasm-ld static floor), add ALLOW_MEMORY_GROWTH=1"),
         ],
         "form": "single link-line substitution in adapt-engine.py",
     },

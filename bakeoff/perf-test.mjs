@@ -264,14 +264,21 @@ try {
       const stats = canvasStats(shot);
       if (prevHash !== null && stats.hash !== prevHash) framesChanged++;
       prevHash = stats.hash;
+      // Wasm memory comes from the instance the harness host pages
+      // capture (window.__wasmMemoryBytes). Module.HEAPU8 is not
+      // exported by this recipe and reading it aborts the page; that
+      // was the round-2 run 1 scenario defect, fixed here. A failed
+      // evaluate is recorded as a sample failure, not a harness crash.
       const mem = await page.evaluate(() => ({
         jsHeap: performance.memory ? performance.memory.usedJSHeapSize : null,
-        wasmBytes: globalThis.__runtime && globalThis.__runtime.HEAPU8
-          ? globalThis.__runtime.HEAPU8.byteLength : null,
+        wasmBytes: typeof globalThis.__wasmMemoryBytes === 'function'
+          ? globalThis.__wasmMemoryBytes() : null,
         failure: globalThis.__failure ?? null,
         exit: globalThis.__exit ?? null,
         stubCalls: (globalThis.__splitStubCalls || []).length,
-      }));
+      })).catch((e) => ({ jsHeap: null, wasmBytes: null,
+        failure: `memory evaluate failed: ${String(e)}`, exit: null,
+        stubCalls: 0 }));
       samples.push({ tMs: Date.now() - t0, ...mem });
       if (mem.failure || mem.exit !== null) break;
       await page.waitForTimeout(500);

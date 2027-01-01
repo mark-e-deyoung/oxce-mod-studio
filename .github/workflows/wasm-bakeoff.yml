@@ -244,7 +244,7 @@ jobs:
                 "$arm" "$arm" > "$out/perf-$arm.json"
               continue
             fi
-            host=engine-smoke.html
+            host=perf-host.html
             if [ "$arm" = A8 ]; then host=split-host.html; fi
             if ! bash bakeoff/stage-boot.sh "$dist" "$RUNNER_TEMP/content" \
                  "$RUNNER_TEMP/perf-work/$arm" "$GITHUB_SHA"; then

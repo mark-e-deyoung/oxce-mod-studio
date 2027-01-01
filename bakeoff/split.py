@@ -19,7 +19,8 @@ report):
      plus everything reachable from address-taken functions without
      entering a defer candidate (Adobe's pruned indirect set), plus all
      unnamed functions. Defer = candidates minus keep.
-  4. Feed the keep list to Binaryen `wasm-split --initial-funcs`, strip
+  4. Feed the keep list to Binaryen `wasm-split --keep-funcs`
+     (@file form, one name per line), strip
      both outputs with the recipe's feature enables, and rewrite the
      dist directory: openxcom.wasm becomes the primary, the secondary
      sits beside it as openxcom.secondary.wasm, and runtime-engine.json
@@ -327,12 +328,25 @@ def main():
     help_proc = run([str(wasm_split), "--help"])
     help_text = (help_proc.stdout or "") + (help_proc.stderr or "")
     (work / "wasm-split-help.txt").write_text(help_text)
-    if "initial-funcs" not in help_text:
-        return fail("the available wasm-split has no --initial-funcs option; "
-                    "its --help text is preserved in wasm-split-help.txt. "
-                    "No other list-based split entry point is exposed by "
-                    "this Binaryen, and the instrumentation profile format "
-                    "cannot be synthesised from static analysis.")
+    # Binaryen 123 (the emsdk 4.0.10 pin) names the keep-list option
+    # --keep-funcs, not --initial-funcs: round-2 run 1 of this arm failed
+    # closed on exactly that misnomer. --keep-funcs accepts @filename
+    # with one function name per line, which is how the (long) keep list
+    # is passed. --split-funcs (the inverse list) is the fallback.
+    if "keep-funcs" in help_text:
+        list_flag = "--keep-funcs"
+        list_names = None  # filled below with the keep set
+    elif "split-funcs" in help_text:
+        list_flag = "--split-funcs"
+        list_names = None  # filled below with the defer set
+    else:
+        return fail("the available wasm-split exposes neither --keep-funcs "
+                    "nor --split-funcs; its --help text is preserved in "
+                    "wasm-split-help.txt. No other list-based split entry "
+                    "point is exposed by this Binaryen, and the "
+                    "instrumentation profile format cannot be synthesised "
+                    "from static analysis.")
+    report["wasmSplitListFlag"] = list_flag
 
     # --- names + call graph -------------------------------------------------
     names = parse_name_section(data)
@@ -418,24 +432,19 @@ def main():
     unsplit.write_bytes(data)
     primary_raw = work / "primary.raw.wasm"
     secondary_raw = work / "secondary.raw.wasm"
-    args_file = work / "wasm-split-args.txt"
-    args_lines = [str(unsplit),
-                  "--initial-funcs=" + ",".join(initial_funcs),
-                  "-o1", str(primary_raw),
-                  "-o2", str(secondary_raw)] + FEATURE_FLAGS
-    args_file.write_text("\n".join(args_lines) + "\n")
-    proc = run([str(wasm_split), f"@{args_file}"])
+    if list_flag == "--keep-funcs":
+        list_names = initial_funcs
+    else:
+        list_names = sorted(names[i] for i in sorted(defer))
+    list_file = work / "wasm-split-list.txt"
+    list_file.write_text("\n".join(list_names) + "\n")
+    proc = run([str(wasm_split), str(unsplit),
+                list_flag, f"@{list_file}",
+                "-o1", str(primary_raw),
+                "-o2", str(secondary_raw)] + FEATURE_FLAGS)
     if proc.returncode != 0:
-        # Retry with plain argv in case response files are unsupported.
-        proc2 = run([str(wasm_split), str(unsplit),
-                     "--initial-funcs=" + ",".join(initial_funcs),
-                     "-o1", str(primary_raw),
-                     "-o2", str(secondary_raw)] + FEATURE_FLAGS)
-        if proc2.returncode != 0:
-            return fail("wasm-split failed via response file "
-                        f"({proc.stderr.strip()[-300:]}) and via argv "
-                        f"({proc2.stderr.strip()[-300:]})")
-        proc = proc2
+        return fail(f"wasm-split ({list_flag} @{list_file.name}) failed: "
+                    f"{proc.stderr.strip()[-400:]}")
     report["wasmSplitStderrTail"] = proc.stderr.strip()[-500:]
 
     # --- strip both outputs ---------------------------------------------------
@@ -470,7 +479,7 @@ def main():
     manifest["wasmSha256"] = sha(primary_bytes)
     manifest["secondaryWasmSha256"] = sha(secondary_bytes)
     manifest["split"] = {
-        "tool": "Binaryen wasm-split (--initial-funcs keep list)",
+        "tool": "Binaryen wasm-split (--keep-funcs keep list)",
         "deferredFunctions": len(defer),
         "keptFunctions": len(initial_funcs),
     }
