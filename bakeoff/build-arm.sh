@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Build one compile arm (A0/A1/A3/A4) of the OXCE Wasm bake-off.
+# Build one compile arm (A0/A1/A3/A4 round 1; A5/A6/A7/A8 round 2) of the
+# OXCE Wasm bake-off.
 #
 # The build is the repository's own production recipe
 # (rdte/browser-runtime/build-abi.sh + build-engine.sh, stock variant),
@@ -8,9 +9,13 @@
 #
 # Usage: build-arm.sh <arm> <work-dir>
 # On success the engine output is in <work-dir>/build/dist/stock and the
-# arm's patch report is at <work-dir>/patch-report.json.
+# arm's patch report is at <work-dir>/patch-report.json. For A8 the stock
+# directory is post-processed by bakeoff/split.py: openxcom.wasm becomes
+# the split PRIMARY module and openxcom.secondary.wasm sits beside it, so
+# every downstream step (verify, measure, upload, boot) sees the split
+# candidate in the usual place.
 set -euo pipefail
-arm=${1:?arm id (A0|A1|A3|A4)}
+arm=${1:?arm id (A0|A1|A3|A4|A5|A6|A7|A8)}
 work=${2:?work directory}
 repo=$(pwd)
 work=$(mkdir -p "$work" && cd "$work" && pwd)
@@ -44,5 +49,41 @@ if [ "$arm" = A1 ]; then
     --strip-debug --strip-producers --strip-target-features \
     "$stock/openxcom.wasm" -o "$stock/openxcom.stripped.wasm"
   test -s "$stock/openxcom.stripped.wasm"
+fi
+
+if [ "$arm" = A8 ]; then
+  # Module split (round 2, R2-3). split.py computes the keep list from
+  # the -g module's call graph, runs Binaryen wasm-split, strips both
+  # outputs, and rewrites dist/stock so openxcom.wasm is the primary.
+  if ! python3 "$repo/bakeoff/split.py" --dist "$stock" --emsdk "$work/build/emsdk" \
+      --work "$work/split" --report "$work/split-report.json"; then
+    # Land the attempt with its precise blocker as a SPLIT_NOT_RUN stub
+    # (the workflow's failure step prefers this stub over its generic
+    # one), then fail the job so no downstream step measures the unsplit
+    # module as if it were the split candidate.
+    python3 - "$work/split-report.json" "$work/results-A8.json" <<'PY'
+import json, sys
+try:
+    report = json.load(open(sys.argv[1]))
+    reason = report.get("blocker") or "split.py failed without a report"
+except Exception as exc:  # noqa: BLE001
+    reason = f"split.py failed and its report is unreadable: {exc}"
+stub = {"arm": "A8", "status": "SPLIT_NOT_RUN", "error": reason}
+with open(sys.argv[2], "w") as fh:
+    json.dump(stub, fh, indent=2)
+    fh.write("\n")
+print(json.dumps(stub, indent=2))
+PY
+    exit 1
+  fi
+  python3 - "$work/patch-report.json" "$work/split-report.json" <<'PY'
+import json, sys
+patch_path, split_path = sys.argv[1], sys.argv[2]
+patch = json.load(open(patch_path))
+patch["split"] = json.load(open(split_path))
+with open(patch_path, "w") as fh:
+    json.dump(patch, fh, indent=2)
+    fh.write("\n")
+PY
 fi
 ls -la "$stock"

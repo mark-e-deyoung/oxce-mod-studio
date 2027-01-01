@@ -1,0 +1,498 @@
+#!/usr/bin/env python3
+"""Round 2 (R2-3): split the A8 (-g) module into primary + secondary.
+
+Method (Adobe-style build-time splitting, adapted to what this toolchain
+exposes; the differences from Adobe's write-up are recorded in the
+report):
+
+  1. Parse the module's name section (authoritative index -> name map)
+     and a wasm2wat rendering of the module, from which we take the
+     direct-call graph, the export set, and the address-taken set
+     (element segments + ref.func occurrences).
+  2. Classify *defer candidates* by namespace rules on demangled names:
+     functions belonging to Battlescape-only classes of OXCE (see
+     DEFER_PATTERNS). Adobe classified by DWARF file path; this recipe's
+     symbols carry the class name, so DWARF is not needed.
+  3. Keep set = everything reachable from the module's exports over
+     direct calls (defer candidates included: a Battlescape function
+     that startup reaches directly STAYS, and the overlap is reported),
+     plus everything reachable from address-taken functions without
+     entering a defer candidate (Adobe's pruned indirect set), plus all
+     unnamed functions. Defer = candidates minus keep.
+  4. Feed the keep list to Binaryen `wasm-split --initial-funcs`, strip
+     both outputs with the recipe's feature enables, and rewrite the
+     dist directory: openxcom.wasm becomes the primary, the secondary
+     sits beside it as openxcom.secondary.wasm, and runtime-engine.json
+     is updated to match (the unsplit module is preserved outside the
+     dist as evidence).
+
+Safety note: correctness does not rest on the keep list being perfect.
+wasm-split rewrites calls to deferred functions through placeholder
+imports / table slots; the bake-off's split host page pre-instantiates
+the secondary module and forwards placeholder calls to it, and records
+every placeholder call made during boot as a guard finding. The keep
+list decides how much is deferred, not whether the program works.
+
+Usage: split.py --dist <stock-dist> --emsdk <emsdk-dir> --work <dir>
+                --report <report.json>
+Exits non-zero (after writing the report) if the split cannot be
+produced; build-arm.sh turns that into a SPLIT_NOT_RUN results stub.
+"""
+import argparse
+import hashlib
+import json
+import re
+import subprocess
+import sys
+import tarfile
+import urllib.request
+from collections import deque
+from pathlib import Path
+
+FEATURE_FLAGS = [
+    "--enable-bulk-memory", "--enable-bulk-memory-opt",
+    "--enable-call-indirect-overlong", "--enable-exception-handling",
+    "--enable-multivalue", "--enable-mutable-globals",
+    "--enable-nontrapping-float-to-int", "--enable-reference-types",
+    "--enable-sign-ext",
+]
+STRIP_FLAGS = ["--strip-debug", "--strip-producers", "--strip-target-features"]
+BINARYEN_FALLBACK_VERSION = "123"
+
+# Battlescape-only OXCE classes/namespaces. Deliberately conservative:
+# anything shared with Geoscape or the shell (rules, surfaces, fonts,
+# saved-game core) is NOT matched and therefore stays in the primary.
+DEFER_PATTERNS = [
+    r"Battlescape", r"TileEngine", r"Pathfinding",
+    r"BattleUnit", r"BattleItem", r"SavedBattleGame",
+    r"BattleAIState", r"AlienBAIState", r"CivilianBAIState",
+    r"PatrolBAIState", r"AggressionBAIState",
+    r"ExplosionBState", r"ProjectileFlyBState", r"UnitFallBState",
+    r"UnitTurnBState", r"UnitWalkBState", r"ExplosionState",
+    r"DebriefingState", r"BriefingState", r"NextTurnState",
+    r"InventoryState", r"GroundInventoryState", r"MinimapState",
+    r"MapScript", r"MapBlock", r"MapDataSet", r"Voxel",
+    r"::Tile::", r"::Map::", r"::Camera::", r"BattleCursor",
+]
+DEFER_RE = re.compile("|".join(DEFER_PATTERNS))
+
+
+def varuint(data, i):
+    result = 0
+    shift = 0
+    while True:
+        byte = data[i]
+        i += 1
+        result |= (byte & 0x7F) << shift
+        if not byte & 0x80:
+            return result, i
+        shift += 7
+
+
+def read_name(data, i):
+    length, i = varuint(data, i)
+    return data[i:i + length].decode("utf-8", "replace"), i + length
+
+
+def parse_name_section(data):
+    """Return {function_index: name} from the name section, or {}."""
+    i = 8
+    while i < len(data):
+        sec_id = data[i]
+        i += 1
+        size, i = varuint(data, i)
+        body_start = i
+        if sec_id == 0:
+            sec_name, j = read_name(data, i)
+            if sec_name == "name":
+                end = body_start + size
+                while j < end:
+                    sub_id = data[j]
+                    j += 1
+                    sub_size, j = varuint(data, j)
+                    sub_end = j + sub_size
+                    if sub_id == 1:  # function names
+                        count, j = varuint(data, j)
+                        names = {}
+                        for _ in range(count):
+                            idx, j = varuint(data, j)
+                            nm, j = read_name(data, j)
+                            names[idx] = nm
+                        return names
+                    j = sub_end
+                return {}
+        i = body_start + size
+    return {}
+
+
+CALL_RE = re.compile(r"\((?:call|return_call)\s+(\$[^\s()]+|\d+)")
+REF_FUNC_RE = re.compile(r"\(ref\.func\s+(\$[^\s()]+|\d+)")
+FUNC_NAME_RE = re.compile(r"\(func\s+(?:\(\;\d+\;\)\s*)?(\$[^\s()]+)?")
+EXPORT_FUNC_RE = re.compile(r"\(func\s+(\$[^\s()]+|\d+)\s*\)")
+ELEM_OFFSET_RE = re.compile(r"\(i32\.const\s+-?\d+\)")
+BARE_INT_RE = re.compile(r"(?<![\w$.])\d+(?![\w$.])")
+DOLLAR_RE = re.compile(r"\$[^\s()]+")
+
+
+def iter_top_level_forms(path):
+    """Yield each top-level form of a wasm2wat rendering as one string.
+
+    The forms are the children of the (module ...) wrapper: a form is
+    complete when the paren depth returns to 1. Paren counting is safe
+    here because wasm2wat's comments are balanced ((;N;) index
+    annotations) and it emits no line comments.
+    """
+    depth = 0
+    buf = []
+    started = False
+    with open(path, "r", errors="replace") as fh:
+        for line in fh:
+            if not started:
+                if line.lstrip().startswith("(module"):
+                    started = True
+                    depth = 1
+                continue
+            if depth == 1 and not line.strip():
+                continue
+            buf.append(line)
+            depth += line.count("(") - line.count(")")
+            if depth == 1 and buf:
+                yield "".join(buf)
+                buf = []
+            elif depth <= 0:
+                break  # the (module ...) form closed
+
+
+def parse_wat_graph(wat_path, name_to_idx):
+    """Extract exports, address-taken set and direct-call edges.
+
+    Function identity is by index: WAT lists imported functions first,
+    then defined ones, in index order (the same numbering as the binary
+    and its name section). Returns (func_count, exports, address_taken,
+    edges). Name references that cannot be resolved against the binary
+    name map are dropped and counted in the returned diagnostics.
+    """
+    exports = set()
+    address_taken = set()
+    edges = {}
+    func_count = 0
+    unresolved = 0
+
+    def resolve(tok):
+        nonlocal unresolved
+        if tok.startswith("$"):
+            idx = name_to_idx.get(tok[1:])
+            if idx is None:
+                unresolved += 1
+            return idx
+        return int(tok)
+
+    for form in iter_top_level_forms(wat_path):
+        stripped = form.lstrip()
+        if not stripped.startswith("("):
+            continue
+        keyword_match = re.match(r"\(\s*([A-Za-z]+)", stripped)
+        if not keyword_match:
+            continue
+        keyword = keyword_match.group(1)
+        if keyword == "import":
+            m = FUNC_NAME_RE.search(form)
+            if m:  # a function import (memory/table/global imports have none)
+                func_count += 1
+                edges.setdefault(func_count - 1, set())
+            continue
+        if keyword == "func":
+            idx = func_count
+            func_count += 1
+            targets = edges.setdefault(idx, set())
+            for m in CALL_RE.finditer(form):
+                r = resolve(m.group(1))
+                if r is not None:
+                    targets.add(r)
+            for m in REF_FUNC_RE.finditer(form):
+                r = resolve(m.group(1))
+                if r is not None:
+                    address_taken.add(r)
+            continue
+        if keyword == "export":
+            m = EXPORT_FUNC_RE.search(form)
+            if m:
+                r = resolve(m.group(1))
+                if r is not None:
+                    exports.add(r)
+            continue
+        if keyword == "start":
+            m = re.search(r"\(start\s+(\$[^\s()]+|\d+)", form)
+            if m:
+                r = resolve(m.group(1))
+                if r is not None:
+                    exports.add(r)
+            continue
+        if keyword == "elem":
+            body = re.sub(r"\(;\d+;\)", " ", form)  # index annotations
+            body = ELEM_OFFSET_RE.sub(" ", body)
+            # A named segment's own $name directly follows '(elem'.
+            body = re.sub(r"\(elem\s+\$[^\s()]+", "(elem", body, count=1)
+            for tok in DOLLAR_RE.findall(body):
+                r = resolve(tok)
+                if r is not None:
+                    address_taken.add(r)
+            for tok in BARE_INT_RE.findall(body):
+                address_taken.add(int(tok))
+            for m in REF_FUNC_RE.finditer(form):
+                r = resolve(m.group(1))
+                if r is not None:
+                    address_taken.add(r)
+            continue
+        # Any other top-level form (global, data, ...): only ref.func
+        # occurrences matter, as address-taken markers.
+        for m in REF_FUNC_RE.finditer(form):
+            r = resolve(m.group(1))
+            if r is not None:
+                address_taken.add(r)
+    diagnostics = {"unresolvedNameRefs": unresolved}
+    return func_count, exports, address_taken, edges, diagnostics
+
+
+def bfs(roots, edges, blocked):
+    seen = set()
+    queue = deque()
+    for r in roots:
+        if r not in blocked and r not in seen:
+            seen.add(r)
+            queue.append(r)
+    while queue:
+        node = queue.popleft()
+        for dst in edges.get(node, ()):  # direct calls only
+            if dst not in blocked and dst not in seen:
+                seen.add(dst)
+                queue.append(dst)
+    return seen
+
+
+def run(cmd, **kw):
+    return subprocess.run(cmd, capture_output=True, text=True, **kw)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--dist", required=True)
+    ap.add_argument("--emsdk", required=True)
+    ap.add_argument("--work", required=True)
+    ap.add_argument("--report", required=True)
+    args = ap.parse_args()
+
+    dist = Path(args.dist)
+    work = Path(args.work)
+    work.mkdir(parents=True, exist_ok=True)
+    report = {"arm": "A8", "status": "SPLIT_NOT_RUN", "blocker": None}
+
+    def fail(reason):
+        report["blocker"] = reason
+        Path(args.report).write_text(json.dumps(report, indent=2) + "\n")
+        print(f"SPLIT_NOT_RUN: {reason}", file=sys.stderr)
+        return 1
+
+    wasm_path = dist / "openxcom.wasm"
+    data = wasm_path.read_bytes()
+    if data[:4] != b"\x00asm":
+        return fail("dist openxcom.wasm is not a Wasm module")
+
+    # --- tools -------------------------------------------------------------
+    emsdk_bin = Path(args.emsdk) / "upstream" / "bin"
+    wasm_split = emsdk_bin / "wasm-split"
+    wasm_opt = emsdk_bin / "wasm-opt"
+    tool_source = "emsdk"
+    if not wasm_split.exists():
+        url = (f"https://github.com/WebAssembly/binaryen/releases/download/"
+               f"version_{BINARYEN_FALLBACK_VERSION}/"
+               f"binaryen-version_{BINARYEN_FALLBACK_VERSION}-x86_64-linux.tar.gz")
+        archive = work / "binaryen.tar.gz"
+        try:
+            urllib.request.urlretrieve(url, archive)
+            with tarfile.open(archive) as tf:
+                tf.extractall(work / "binaryen-dl")
+            found = list((work / "binaryen-dl").rglob("wasm-split"))
+            if not found:
+                return fail("wasm-split not in emsdk and not in the Binaryen "
+                            f"{BINARYEN_FALLBACK_VERSION} release archive")
+            wasm_split = found[0]
+            wasm_opt = found[0].parent / "wasm-opt"
+            tool_source = f"binaryen release {BINARYEN_FALLBACK_VERSION} (downloaded)"
+        except Exception as exc:  # noqa: BLE001 - recorded as the blocker
+            return fail(f"wasm-split unavailable: emsdk copy missing and "
+                        f"fallback download failed: {exc}")
+    report["tools"] = {"wasmSplit": str(wasm_split), "wasmOpt": str(wasm_opt),
+                       "source": tool_source}
+    help_proc = run([str(wasm_split), "--help"])
+    help_text = (help_proc.stdout or "") + (help_proc.stderr or "")
+    (work / "wasm-split-help.txt").write_text(help_text)
+    if "initial-funcs" not in help_text:
+        return fail("the available wasm-split has no --initial-funcs option; "
+                    "its --help text is preserved in wasm-split-help.txt. "
+                    "No other list-based split entry point is exposed by "
+                    "this Binaryen, and the instrumentation profile format "
+                    "cannot be synthesised from static analysis.")
+
+    # --- names + call graph -------------------------------------------------
+    names = parse_name_section(data)
+    if not names:
+        return fail("the A8 module has no function name section even though "
+                    "it was built with -g; wasm-split cannot be driven by "
+                    "name and classification would be blind")
+    name_to_idx = {nm: idx for idx, nm in names.items()}
+    wat = work / "module.wat"
+    proc = run(["wasm2wat", "--enable-all", str(wasm_path), "-o", str(wat)])
+    if proc.returncode != 0:
+        return fail(f"wasm2wat failed: {proc.stderr.strip()[-400:]}")
+    func_count, exports, address_taken, edges, diag = parse_wat_graph(wat, name_to_idx)
+    report["graph"] = {
+        "watFunctions": func_count,
+        "namedFunctions": len(names),
+        "exports": len(exports),
+        "addressTaken": len(address_taken),
+        "edges": sum(len(v) for v in edges.values()),
+        **diag,
+    }
+    if func_count <= 0 or abs(func_count - len(names)) > max(64, func_count // 20):
+        # The WAT parse and the name section disagree materially; the
+        # graph cannot be trusted for reachability. Fall back to the
+        # conservative split: defer only candidates that are neither
+        # exported nor address-taken. Placeholder forwarding in the host
+        # keeps even a wrong guess functionally safe; the fallback is
+        # recorded, not hidden.
+        report["graph"]["fallback"] = (
+            "WAT call-graph parse disagrees with the name section "
+            f"(watFunctions={func_count}, namedFunctions={len(names)}); "
+            "reachability not used, conservative deferral applied")
+        edges = {}
+    wat.unlink(missing_ok=True)
+
+    # --- classification ------------------------------------------------------
+    all_names = [names[i] for i in sorted(names)]
+    demangled = {}
+    try:
+        proc = subprocess.run(["c++filt"], input="\n".join(all_names),
+                              capture_output=True, text=True, timeout=600)
+        lines = proc.stdout.splitlines()
+        if len(lines) == len(all_names):
+            demangled = dict(zip(all_names, lines))
+    except Exception:  # noqa: BLE001 - demangling is best-effort
+        demangled = {}
+    report["demangle"] = "c++filt" if demangled else "unavailable (raw names used)"
+
+    def label(idx):
+        nm = names.get(idx)
+        if nm is None:
+            return None
+        return demangled.get(nm, nm)
+
+    defer_candidates = {i for i in names if DEFER_RE.search(label(i) or "")}
+    keep_direct = bfs(exports, edges, blocked=set())
+    keep_indirect = bfs(address_taken, edges, blocked=defer_candidates)
+    named = set(names.keys())
+    keep = set(range(func_count)) - named  # unnamed functions: always kept
+    keep |= named - defer_candidates       # every non-candidate stays
+    keep |= keep_direct | keep_indirect
+    keep |= exports
+    defer = {i for i in defer_candidates if i not in keep}
+    report["classification"] = {
+        "deferCandidates": len(defer_candidates),
+        "deferred": len(defer),
+        "keptNamed": len(keep & named),
+        "candidatesKeptForStartupReachability": len(defer_candidates & keep_direct),
+        "patterns": DEFER_PATTERNS,
+        "method": ("direct-call reachability from all exports, plus "
+                   "reachability from address-taken functions with defer "
+                   "candidates pruned (Adobe's pruned indirect set); "
+                   "classification by demangled namespace rules instead "
+                   "of Adobe's DWARF paths"),
+    }
+    if not defer:
+        return fail("classification deferred zero functions; a split with "
+                    "an empty secondary is not a split")
+    initial_funcs = sorted(names[i] for i in sorted(keep) if i in names)
+
+    # --- wasm-split -----------------------------------------------------------
+    unsplit = work / "openxcom.unsplit.wasm"
+    unsplit.write_bytes(data)
+    primary_raw = work / "primary.raw.wasm"
+    secondary_raw = work / "secondary.raw.wasm"
+    args_file = work / "wasm-split-args.txt"
+    args_lines = [str(unsplit),
+                  "--initial-funcs=" + ",".join(initial_funcs),
+                  "-o1", str(primary_raw),
+                  "-o2", str(secondary_raw)] + FEATURE_FLAGS
+    args_file.write_text("\n".join(args_lines) + "\n")
+    proc = run([str(wasm_split), f"@{args_file}"])
+    if proc.returncode != 0:
+        # Retry with plain argv in case response files are unsupported.
+        proc2 = run([str(wasm_split), str(unsplit),
+                     "--initial-funcs=" + ",".join(initial_funcs),
+                     "-o1", str(primary_raw),
+                     "-o2", str(secondary_raw)] + FEATURE_FLAGS)
+        if proc2.returncode != 0:
+            return fail("wasm-split failed via response file "
+                        f"({proc.stderr.strip()[-300:]}) and via argv "
+                        f"({proc2.stderr.strip()[-300:]})")
+        proc = proc2
+    report["wasmSplitStderrTail"] = proc.stderr.strip()[-500:]
+
+    # --- strip both outputs ---------------------------------------------------
+    primary = work / "primary.wasm"
+    secondary = work / "secondary.wasm"
+    for src, dst in ((primary_raw, primary), (secondary_raw, secondary)):
+        proc = run([str(wasm_opt)] + FEATURE_FLAGS + STRIP_FLAGS +
+                   [str(src), "-o", str(dst)])
+        if proc.returncode != 0:
+            return fail(f"wasm-opt strip failed on {src.name}: "
+                        f"{proc.stderr.strip()[-300:]}")
+
+    # --- rewrite the dist ------------------------------------------------------
+    def sha(b):
+        return hashlib.sha256(b).hexdigest()
+
+    primary_bytes = primary.read_bytes()
+    secondary_bytes = secondary.read_bytes()
+    (dist / "openxcom.wasm").write_bytes(primary_bytes)
+    (dist / "openxcom.secondary.wasm").write_bytes(secondary_bytes)
+    manifest_path = dist / "runtime-engine.json"
+    manifest = json.loads(manifest_path.read_text())
+    for entry in manifest.get("files", []):
+        if entry["path"] == "openxcom.wasm":
+            entry["sha256"] = sha(primary_bytes)
+            entry["size"] = len(primary_bytes)
+    manifest["files"].append({
+        "path": "openxcom.secondary.wasm",
+        "sha256": sha(secondary_bytes),
+        "size": len(secondary_bytes),
+    })
+    manifest["wasmSha256"] = sha(primary_bytes)
+    manifest["secondaryWasmSha256"] = sha(secondary_bytes)
+    manifest["split"] = {
+        "tool": "Binaryen wasm-split (--initial-funcs keep list)",
+        "deferredFunctions": len(defer),
+        "keptFunctions": len(initial_funcs),
+    }
+    manifest_path.write_text(json.dumps(manifest, indent=2) + "\n")
+
+    def brotli_q11(blob):
+        proc = subprocess.run(["brotli", "-q", "11", "-c"], input=blob,
+                              capture_output=True)
+        return len(proc.stdout) if proc.returncode == 0 else None
+
+    report["status"] = "SPLIT_OK"
+    report["sizes"] = {
+        "unsplitRawBytes": len(data),
+        "primaryRawBytes": len(primary_bytes),
+        "secondaryRawBytes": len(secondary_bytes),
+        "primaryBrotliQ11Bytes": brotli_q11(primary_bytes),
+        "secondaryBrotliQ11Bytes": brotli_q11(secondary_bytes),
+    }
+    Path(args.report).write_text(json.dumps(report, indent=2) + "\n")
+    print(json.dumps(report, indent=2))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -24,6 +24,13 @@ P1 = 'set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -include ${OXCE_DEPS}/sdl12-prefix.h -
 P2 = 'set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -include ${OXCE_DEPS}/sdl12-prefix.h -fexceptions")'
 P3 = ' -O2 -fexceptions -sUSE_SDL=2'
 
+# Round-2 anchors: substrings of the same injected link line in
+# adapt-engine.py (the full line is
+# " -O2 -fexceptions -sUSE_SDL=2 ... -sASYNCIFY=1 -sASYNCIFY_STACK_SIZE=524288
+#   -sINITIAL_MEMORY=268435456 -sSTACK_SIZE=5242880 ...").
+P_ASYNC = '-sASYNCIFY=1 -sASYNCIFY_STACK_SIZE=524288'
+P_MEM = '-sINITIAL_MEMORY=268435456'
+
 BASELINE_EXCEPTIONS = (
     "Emscripten JS-emulated exceptions: -fexceptions at dependency compile, "
     "engine compile (injected by adapt-engine.py) and engine link"
@@ -105,6 +112,90 @@ ARMS = {
              "engine link: add -msimd128"),
         ],
         "form": "flag addition at all recipe sites",
+    },
+    "A5": {
+        "description": (
+            "Round 2 (R2-2): initial-memory right-sizing, 128 MiB. The "
+            "baseline link line reserves -sINITIAL_MEMORY=268435456 "
+            "(256 MiB) and does NOT set ALLOW_MEMORY_GROWTH (the recipe "
+            "was checked: the setting is absent, so the baseline memory "
+            "cannot grow). This arm halves the initial reservation and "
+            "enables growth so the smaller reservation cannot become a "
+            "hard ceiling."
+        ),
+        "engine": [],
+        "adapt": [
+            (P_MEM, '-sINITIAL_MEMORY=134217728 -sALLOW_MEMORY_GROWTH=1',
+             "engine link: INITIAL_MEMORY 256 MiB -> 128 MiB, add ALLOW_MEMORY_GROWTH=1"),
+        ],
+        "form": "single link-line substitution in adapt-engine.py",
+    },
+    "A6": {
+        "description": (
+            "Round 2 (R2-2): initial-memory right-sizing, 64 MiB. Same "
+            "form as A5 with a quarter of the baseline reservation."
+        ),
+        "engine": [],
+        "adapt": [
+            (P_MEM, '-sINITIAL_MEMORY=67108864 -sALLOW_MEMORY_GROWTH=1',
+             "engine link: INITIAL_MEMORY 256 MiB -> 64 MiB, add ALLOW_MEMORY_GROWTH=1"),
+        ],
+        "form": "single link-line substitution in adapt-engine.py",
+    },
+    "A7": {
+        "description": (
+            "Round 2 (R2-4): JSPI successor to the failed A3 arm. A3 "
+            "(-fwasm-exceptions with ASYNCIFY kept) cannot link under "
+            "Emscripten 4.0.10: Binaryen's Asyncify pass aborts on a "
+            "native-exceptions module. This arm therefore pairs "
+            "-fwasm-exceptions (dependency compile, engine compile, "
+            "link) with -sJSPI=1 and removes ASYNCIFY entirely. "
+            "Experimental and evidence-only: JSPI changes the engine's "
+            "suspension mechanism, and Chromium support is "
+            "engine-dependent (the boot harness records the Chromium "
+            "version). This arm does not propose a production change."
+        ),
+        "engine": [
+            (E1, 'flags=(-O2 -fwasm-exceptions -I"$deps/include/SDL" -include "$deps/sdl12-prefix.h")',
+             "dependency compile: -fexceptions -> -fwasm-exceptions"),
+        ],
+        "adapt": [
+            (P1, 'set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -include ${OXCE_DEPS}/sdl12-prefix.h -fwasm-exceptions")',
+             "engine C compile flags: -fexceptions -> -fwasm-exceptions"),
+            (P2, 'set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -include ${OXCE_DEPS}/sdl12-prefix.h -fwasm-exceptions")',
+             "engine C++ compile flags: -fexceptions -> -fwasm-exceptions"),
+            (P3, ' -O2 -fwasm-exceptions -sUSE_SDL=2',
+             "engine link: -fexceptions -> -fwasm-exceptions"),
+            (P_ASYNC, '-sJSPI=1',
+             "engine link: ASYNCIFY=1 + ASYNCIFY_STACK_SIZE removed, JSPI=1 added"),
+        ],
+        "form": "flag substitution at all recipe sites (A3's set plus the suspension-mechanism swap)",
+    },
+    "A8": {
+        "description": (
+            "Round 2 (R2-3): module-split source build. Identical to "
+            "the baseline except -g is added at engine compile and link "
+            "so the module carries a name section: bakeoff/split.py "
+            "needs function names to compute the Adobe-style keep list "
+            "(call-graph reachability + namespace rules) and to drive "
+            "Binaryen wasm-split. The -g module itself is never a "
+            "candidate; split.py strips the split outputs before they "
+            "are measured, and the unsplit module is kept only as "
+            "split evidence."
+        ),
+        "engine": [
+            (E2, "-DCMAKE_C_FLAGS_RELEASE='-O2 -DNDEBUG -g' -DCMAKE_CXX_FLAGS_RELEASE='-O2 -DNDEBUG -g'",
+             "engine compile: add -g (name section for wasm-split)"),
+        ],
+        "adapt": [
+            (P1, 'set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -include ${OXCE_DEPS}/sdl12-prefix.h -fexceptions -g")',
+             "engine C compile flags: add -g"),
+            (P2, 'set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -include ${OXCE_DEPS}/sdl12-prefix.h -fexceptions -g")',
+             "engine C++ compile flags: add -g"),
+            (P3, ' -O2 -g -fexceptions -sUSE_SDL=2',
+             "engine link: add -g"),
+        ],
+        "form": "baseline + -g at engine compile/link; splitting happens in bakeoff/split.py after the build",
     },
 }
 

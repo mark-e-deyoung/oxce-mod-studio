@@ -1,32 +1,35 @@
-name: OXCE Wasm bake-off (round 1)
+name: OXCE Wasm bake-off (round 2)
 
-# Compares build variants ("arms") of the stock OXCE 8.6.5 browser Wasm
-# engine against today's production recipe. Every arm is measured on the
-# same four metrics: Brotli-compressed download size (primary), raw/gzip
-# size (secondary), startup, frame performance, peak memory. Round 1
-# covers the size/verification metrics; the boot/perf probe is a separate
-# opt-in job (see bakeoff/README.md for what is and is not run).
+# Round 2 of the OXCE Wasm bake-off (see bakeoff/README.md). Round 1
+# (size-only) established: A0 baseline Brotli q11 = 2,776,315 bytes,
+# A1 (LTO + link -Os) rejected, A2 (tuned wasm-opt) a marginal win,
+# A3 (native exceptions under Asyncify) unbuildable, A4 (SIMD)
+# size-neutral with its runtime case unmeasured. Round 2 wires the
+# Signal Frontier content staging into the boot/perf harness so the
+# startup / frame / memory metrics are actually measured, and adds:
+#   A5/A6  initial-memory right-sizing (128 / 64 MiB + growth)   (R2-2)
+#   A7     -fwasm-exceptions + JSPI instead of Asyncify          (R2-4)
+#   A8     Binaryen wasm-split module split (primary measured)   (R2-3)
+# A0 and A4 are rebuilt unchanged so the perf numbers compare against
+# the same binaries round 1 sized.
 #
 # Inputs are all public and pinned:
 #   engine   MeridianOXC/OpenXcom 668880bb756852f0734cfe92e438e400080a2f4d
 #   emsdk    emscripten-core/emsdk 62a853cd3b3134398ce85cde8bb5cbb2ef0194cb
 #            (Emscripten 4.0.10), fetched by rdte/browser-runtime/build-abi.sh
 #   recipe   rdte/browser-runtime/build-abi.sh + build-engine.sh (stock)
+#   content  signal-frontier/ in this repo (the pinned 116-file
+#            chapters I-IV snapshot, hash-verified before use)
 # Arms change flags only, through bakeoff/patch_adapter.py applied to a
 # per-arm copy of the adapter; the checked-out tree is never patched.
 
 on:
   workflow_dispatch:
-    inputs:
-      run_boot_test:
-        description: 'Also run the headless-Chromium boot probe against the A0 output'
-        type: boolean
-        default: false
   # GitHub only registers workflow_dispatch for workflows on the default
   # branch. This bake-off lives entirely on the wasm-bakeoff branch, so a
-  # run is started by pushing a change to the sentinel file bakeoff/RUN.txt
-  # (and only that file). workflow_dispatch above stays for if/when the
-  # workflow is ever promoted to the default branch.
+  # run is started by pushing a change to the sentinel file
+  # bakeoff/RUN.txt (and only that file). workflow_dispatch above stays
+  # for if/when the workflow is ever promoted to the default branch.
   push:
     branches: [wasm-bakeoff]
     paths: ['bakeoff/RUN.txt']
@@ -39,6 +42,49 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  content:
+    name: Signal Frontier content build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version: 24.22.1
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16
+        with:
+          go-version: '1.23.12'
+          cache: false
+      - name: Build the pinned Signal Frontier snapshot (hash-verified)
+        run: |
+          set -euo pipefail
+          python3 scripts/source-build-preview.py snapshot signal-frontier \
+            signal-frontier.snapshot.json "$RUNNER_TEMP/source-list.json"
+          node rdte/runtime-host/build-content.mjs \
+            --project-root "$GITHUB_WORKSPACE/signal-frontier" \
+            --source-list "$RUNNER_TEMP/source-list.json" \
+            --repository https://github.com/mark-e-deyoung/oxce-mod-studio \
+            --commit "$GITHUB_SHA" \
+            --out "$RUNNER_TEMP/web-content" --trust-project yes
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: bakeoff-content
+          path: ${{ runner.temp }}/web-content/pipeline
+          retention-days: 14
+          if-no-files-found: error
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: always()
+        with:
+          name: bakeoff-content-meta
+          path: |
+            ${{ runner.temp }}/web-content/build-execution.json
+            ${{ runner.temp }}/web-content/content/game-build.json
+            ${{ runner.temp }}/source-list.json
+          retention-days: 30
+          if-no-files-found: warn
+
   build-baseline:
     name: build A0 (baseline)
     runs-on: ubuntu-24.04
@@ -48,7 +94,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Tools (ninja, WABT for wasm-validate, brotli CLI)
-        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ninja-build cmake wabt brotli
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ninja-build cmake wabt brotli binutils
       - name: Build A0 (today's recipe, unchanged)
         env:
           OXCE_PLATFORM_COMMIT: ${{ github.sha }}
@@ -96,17 +142,17 @@ jobs:
   build-arms:
     name: build ${{ matrix.arm }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 150
+    timeout-minutes: 180
     strategy:
       fail-fast: false
       matrix:
-        arm: [A1, A3, A4]
+        arm: [A4, A5, A6, A7, A8]
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           persist-credentials: false
-      - name: Tools (ninja, WABT for wasm-validate, brotli CLI)
-        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ninja-build cmake wabt brotli
+      - name: Tools (ninja, WABT, brotli CLI, c++filt for the split arm)
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ninja-build cmake wabt brotli binutils
       - name: Build ${{ matrix.arm }}
         env:
           OXCE_PLATFORM_COMMIT: ${{ github.sha }}
@@ -120,17 +166,11 @@ jobs:
             > "$RUNNER_TEMP/verify.json"
       - name: Measure ${{ matrix.arm }}
         run: |
-          extra=()
-          if [ "${{ matrix.arm }}" = A1 ]; then
-            extra+=(--stripped "$RUNNER_TEMP/bakeoff/build/dist/stock/openxcom.stripped.wasm")
-            extra+=(--note "Headline sizes in the combined table are the stripped candidate; the unstripped binary is measured under wasm and was used for verification/WAT statistics.")
-          fi
           python3 bakeoff/measure.py --arm ${{ matrix.arm }} \
             --wasm "$RUNNER_TEMP/bakeoff/build/dist/stock/openxcom.wasm" \
             --js "$RUNNER_TEMP/bakeoff/build/dist/stock/openxcom.mjs" \
             --meta-json "$RUNNER_TEMP/bakeoff/patch-report.json" \
             --verify-json "$RUNNER_TEMP/verify.json" \
-            "${extra[@]}" \
             --out "$RUNNER_TEMP/results-${{ matrix.arm }}.json"
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
@@ -138,11 +178,24 @@ jobs:
           path: ${{ runner.temp }}/results-${{ matrix.arm }}.json
           retention-days: 30
           if-no-files-found: error
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: bakeoff-wasm-${{ matrix.arm }}
+          path: ${{ runner.temp }}/bakeoff/build/dist/stock/
+          retention-days: 14
+          if-no-files-found: error
       - name: Record failure stub for the combine step
         if: failure()
         run: |
-          echo '{"arm": "${{ matrix.arm }}", "status": "BUILD_FAILED", "error": "build job failed; see its log"}' \
-            > "$RUNNER_TEMP/results-${{ matrix.arm }}.json"
+          # Prefer a precise stub written by the build itself (A8's
+          # SPLIT_NOT_RUN carries the exact blocker) over the generic one.
+          if [ -s "$RUNNER_TEMP/bakeoff/results-${{ matrix.arm }}.json" ]; then
+            cp "$RUNNER_TEMP/bakeoff/results-${{ matrix.arm }}.json" \
+               "$RUNNER_TEMP/results-${{ matrix.arm }}.json"
+          else
+            echo '{"arm": "${{ matrix.arm }}", "status": "BUILD_FAILED", "error": "build job failed; see its log"}' \
+              > "$RUNNER_TEMP/results-${{ matrix.arm }}.json"
+          fi
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         if: failure()
         with:
@@ -151,83 +204,73 @@ jobs:
           retention-days: 30
           if-no-files-found: warn
 
-  wasmopt:
-    name: A2 (tuned wasm-opt on the A0 binary)
-    needs: build-baseline
+  boot-perf:
+    name: Boot/perf harness (Signal Frontier staging)
+    needs: [content, build-baseline, build-arms]
+    if: always()
+    continue-on-error: true
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 240
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           persist-credentials: false
-      - name: Tools (WABT for wasm-validate, brotli CLI)
-        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends wabt brotli
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version: 24.22.1
       - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
         with:
-          name: bakeoff-wasm-A0
-          path: ${{ runner.temp }}/a0-dist
-      - name: Install pinned Emscripten 4.0.10 (for its Binaryen wasm-opt)
-        run: |
-          set -euo pipefail
-          mkdir -p "$RUNNER_TEMP/emsdk-dl"
-          curl -fL --retry 2 --max-time 300 \
-            "https://github.com/emscripten-core/emsdk/archive/62a853cd3b3134398ce85cde8bb5cbb2ef0194cb.tar.gz" \
-            -o "$RUNNER_TEMP/emsdk.tar.gz"
-          tar -xzf "$RUNNER_TEMP/emsdk.tar.gz" --strip-components=1 -C "$RUNNER_TEMP/emsdk-dl"
-          mv "$RUNNER_TEMP/emsdk-dl" "$RUNNER_TEMP/emsdk"
-          cd "$RUNNER_TEMP/emsdk"
-          ./emsdk install 4.0.10
-          ./emsdk activate 4.0.10
-      - name: Run the tuned wasm-opt pipeline
-        run: |
-          mkdir -p "$RUNNER_TEMP/a2"
-          bash bakeoff/wasmopt-tuned.sh \
-            "$RUNNER_TEMP/a0-dist/openxcom.wasm" \
-            "$RUNNER_TEMP/a2/openxcom.wasm" \
-            "$RUNNER_TEMP/emsdk" \
-            "$RUNNER_TEMP/a2/wasmopt.log"
-          cat "$RUNNER_TEMP/a2/wasmopt.log"
-      - name: Verify A2 (wasm-validate + structural statistics)
-        run: |
-          python3 bakeoff/verify.py --wasm "$RUNNER_TEMP/a2/openxcom.wasm" \
-            --out "$RUNNER_TEMP/verify.json" || true
-          test -s "$RUNNER_TEMP/verify.json" || \
-            echo '{"validate": {"ok": false, "tool": "verify.py produced no output"}, "stats": null}' \
-            > "$RUNNER_TEMP/verify.json"
-      - name: Measure A2
-        run: |
-          python3 bakeoff/measure.py --arm A2 \
-            --wasm "$RUNNER_TEMP/a2/openxcom.wasm" \
-            --js "$RUNNER_TEMP/a0-dist/openxcom.mjs" \
-            --reference-wasm "$RUNNER_TEMP/a0-dist/openxcom.wasm" \
-            --meta-json bakeoff/meta-a2.json \
-            --verify-json "$RUNNER_TEMP/verify.json" \
-            --note "JS glue is A0's openxcom.mjs, unchanged: this arm post-processes only the .wasm." \
-            --out "$RUNNER_TEMP/results-A2.json"
-      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+          name: bakeoff-content
+          path: ${{ runner.temp }}/content
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+        continue-on-error: true
         with:
-          name: results-A2
-          path: |
-            ${{ runner.temp }}/results-A2.json
-            ${{ runner.temp }}/a2/wasmopt.log
-          retention-days: 30
-          if-no-files-found: error
-      - name: Record failure stub for the combine step
-        if: failure()
+          pattern: bakeoff-wasm-*
+          path: ${{ runner.temp }}/dists
+          merge-multiple: false
+      - name: Install Playwright + Chromium
         run: |
-          echo '{"arm": "A2", "status": "BUILD_FAILED", "error": "wasmopt job failed; see its log"}' \
-            > "$RUNNER_TEMP/results-A2.json"
+          npm install --no-save --ignore-scripts --no-audit --no-fund playwright@1.56.1
+          npx playwright install --with-deps chromium
+      - name: Stage and measure every arm
+        run: |
+          set -uo pipefail
+          for arm in A0 A4 A5 A6 A7 A8; do
+            dist="$RUNNER_TEMP/dists/bakeoff-wasm-$arm"
+            out="$RUNNER_TEMP/perf-out/$arm"
+            mkdir -p "$out"
+            if [ ! -s "$dist/openxcom.wasm" ]; then
+              printf '{"arm": "%s", "status": "NOT_RUN", "errors": ["build artifact bakeoff-wasm-%s missing (build failed or was not uploaded)"]}\n' \
+                "$arm" "$arm" > "$out/perf-$arm.json"
+              continue
+            fi
+            host=engine-smoke.html
+            if [ "$arm" = A8 ]; then host=split-host.html; fi
+            if ! bash bakeoff/stage-boot.sh "$dist" "$RUNNER_TEMP/content" \
+                 "$RUNNER_TEMP/perf-work/$arm" "$GITHUB_SHA"; then
+              printf '{"arm": "%s", "status": "NOT_RUN", "errors": ["stage-boot.sh failed; see this job log"]}\n' \
+                "$arm" > "$out/perf-$arm.json"
+              continue
+            fi
+            timeout --signal=TERM 1500 node bakeoff/perf-test.mjs \
+              "$RUNNER_TEMP/perf-work/$arm/dist" "$arm" "$out" \
+              --host "$host" --scenario-seconds 20 || true
+            test -s "$out/perf-$arm.json" || \
+              printf '{"arm": "%s", "status": "HARNESS_ERROR", "errors": ["perf-test.mjs wrote no result"]}\n' \
+                "$arm" > "$out/perf-$arm.json"
+          done
+          ls -laR "$RUNNER_TEMP/perf-out"
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
-        if: failure()
+        if: always()
         with:
-          name: results-A2
-          path: ${{ runner.temp }}/results-A2.json
+          name: bakeoff-perf
+          path: ${{ runner.temp }}/perf-out
           retention-days: 30
           if-no-files-found: warn
 
   combine:
-    name: Combine results
-    needs: [build-baseline, build-arms, wasmopt]
+    name: Combine round-2 results
+    needs: [build-baseline, build-arms, boot-perf]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -240,47 +283,22 @@ jobs:
           pattern: results-*
           path: ${{ runner.temp }}/all-results
           merge-multiple: true
-      - name: Build the combined results table
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+        continue-on-error: true
+        with:
+          name: bakeoff-perf
+          path: ${{ runner.temp }}/all-perf
+      - name: Build the combined round-2 results table
         run: |
-          ls -la "$RUNNER_TEMP/all-results"
-          python3 bakeoff/combine.py "$RUNNER_TEMP/all-results" "$RUNNER_TEMP/combined"
-          cat "$RUNNER_TEMP/combined/results.md" >> "$GITHUB_STEP_SUMMARY"
+          ls -la "$RUNNER_TEMP/all-results" "$RUNNER_TEMP/all-perf" || true
+          python3 bakeoff/combine2.py "$RUNNER_TEMP/all-results" \
+            "$RUNNER_TEMP/all-perf" "$RUNNER_TEMP/combined"
+          cat "$RUNNER_TEMP/combined/results-r2.md" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
-          name: bakeoff-results
+          name: bakeoff-results-r2
           path: |
-            ${{ runner.temp }}/combined/results.json
-            ${{ runner.temp }}/combined/results.md
+            ${{ runner.temp }}/combined/results-r2.json
+            ${{ runner.temp }}/combined/results-r2.md
           retention-days: 30
           if-no-files-found: error
-
-  boot-test:
-    name: Boot probe (headless Chromium, A0 output)
-    needs: build-baseline
-    if: ${{ github.event_name == 'push' || inputs.run_boot_test }}
-    continue-on-error: true
-    runs-on: ubuntu-24.04
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
-        with:
-          persist-credentials: false
-      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
-        with:
-          name: bakeoff-wasm-A0
-          path: ${{ runner.temp }}/a0-dist
-      - name: Probe engine startup in headless Chromium
-        run: |
-          set -euo pipefail
-          npm install --no-save --ignore-scripts --no-audit --no-fund playwright@1.56.1
-          npx playwright install --with-deps chromium
-          node bakeoff/boot-test.mjs "$RUNNER_TEMP/a0-dist" "$RUNNER_TEMP/boot-evidence"
-      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
-        if: always()
-        with:
-          name: bakeoff-boot-evidence
-          path: |
-            ${{ runner.temp }}/boot-evidence/boot-result.json
-            ${{ runner.temp }}/boot-evidence/boot.png
-          retention-days: 30
-          if-no-files-found: warn

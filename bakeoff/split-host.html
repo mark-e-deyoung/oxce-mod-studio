@@ -1,0 +1,104 @@
+<!doctype html><meta charset="utf-8"><title>OXCE bake-off split-module host (round 2)</title>
+<style>body{margin:8px;font:14px system-ui}canvas{display:block;width:640px;height:400px;image-rendering:pixelated;background:black}pre{max-height:180px;overflow:auto}</style>
+<button id="start" disabled>Start real engine</button><canvas id="canvas" width="640" height="400" tabindex="0"></canvas><pre id="log"></pre>
+<script type="module">
+// Bake-off host for the A8 split candidate. Identical staging contract
+// to the production rdte/browser-runtime/engine-smoke.html (same
+// smoke-input.json, same options.cfg, same callMain arguments), with one
+// difference: the engine factory is given a custom instantiateWasm that
+//   1. instantiates the PRIMARY module, supplying recording stub
+//      functions for any import module the Emscripten glue does not
+//      provide (wasm-split's placeholder imports),
+//   2. instantiates the SECONDARY module with the primary's exports as
+//      its imports (the shared memory, table and globals live there;
+//      the secondary's active element segment then patches the indirect
+//      function table with the real deferred functions), and only then
+//   3. hands the primary instance to the glue.
+// Because the secondary is loaded before main runs, a deferred function
+// can never be missing at call time in this harness; a placeholder stub
+// that still gets *called* means a deferred function was reached through
+// a direct call, and the stub forwards it to the secondary's export of
+// the same name. Every stub call is recorded in __splitStubCalls: the
+// perf harness reports the count as the split guard evidence (a stub
+// call during boot means a startup-reachable function was deferred).
+globalThis.__output=[];globalThis.__failure=null;globalThis.__exit=null;
+globalThis.__splitStubCalls=[];globalThis.__splitSecondary=null;globalThis.__splitInfo=null;
+const log=(s)=>{__output.push(String(s));document.querySelector('#log').textContent=__output.join('\n')};
+const hash=async b=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',b)),x=>x.toString(16).padStart(2,'0')).join('');
+try{
+ const params=new URL(location.href).searchParams,mode=params.get('mode')||'game',variant=params.get('variant')||'stock';
+ if(variant!=='stock'||!['game','load'].includes(mode))throw Error('Unknown experiment');
+ const identity=await (await fetch(`./${variant}/runtime-engine.json`)).json();
+ if(!identity.secondaryWasmSha256)throw Error('runtime-engine.json has no secondary module (not a split build)');
+ const wasm=new Uint8Array(await (await fetch(`./${variant}/openxcom.wasm`)).arrayBuffer());
+ if(await hash(wasm)!==identity.wasmSha256)throw Error('WASM digest differs');
+ const secondaryBytes=new Uint8Array(await (await fetch(`./${variant}/openxcom.secondary.wasm`)).arrayBuffer());
+ if(await hash(secondaryBytes)!==identity.secondaryWasmSha256)throw Error('Secondary WASM digest differs');
+ const factoryBytes=await (await fetch(`./${variant}/openxcom.mjs`)).arrayBuffer();
+ if(await hash(factoryBytes)!==identity.factorySha256)throw Error('Factory digest differs');
+ const factoryURL=URL.createObjectURL(new Blob([factoryBytes],{type:'text/javascript'}));
+ const {default:createOpenXcom}=await import(factoryURL);
+ URL.revokeObjectURL(factoryURL);
+ globalThis.__verifiedBlobImport=true;
+ const secondaryModule=await WebAssembly.compile(secondaryBytes);
+ const files=[];
+ globalThis.__input=await (await fetch('./smoke-input.json')).json();
+ for(let i=0;i<__input.files.length;i+=16){
+  const chunk=await Promise.all(__input.files.slice(i,i+16).map(async f=>{const bytes=new Uint8Array(await (await fetch('./'+f.url)).arrayBuffer());if(bytes.length!==f.size||await hash(bytes)!==f.sha256)throw Error('Input digest differs: '+f.path);return {...f,bytes}}));files.push(...chunk);
+ }
+ if(mode==='load'){
+  const fixture=__input.nativeSave,bytes=new Uint8Array(await (await fetch('./'+fixture.url)).arrayBuffer());
+  if(bytes.length!==fixture.size||await hash(bytes)!==fixture.sha256)throw Error('Native save fixture differs');
+  files.push({path:'user/signal-frontier/incoming.asav',bytes});
+  globalThis.__nativeFixture={...fixture,importedPath:'/runtime/user/signal-frontier/incoming.asav'};
+ }
+ globalThis.__runtime=await createOpenXcom({canvas:document.querySelector('#canvas'),noInitialRun:true,wasmBinary:wasm,
+  instantiateWasm:(imports,successCallback)=>{
+   (async()=>{
+    try{
+     const primaryModule=await WebAssembly.compile(wasm);
+     for(const imp of WebAssembly.Module.imports(primaryModule)){
+      if(!(imp.module in imports)){
+       const stubs={};
+       imports[imp.module]=new Proxy(stubs,{get:(t,name)=>{
+        if(typeof name!=='string')return undefined;
+        if(!(name in t)){
+         t[name]=(...a)=>{
+          globalThis.__splitStubCalls.push(imp.module+'.'+name);
+          const sec=globalThis.__splitSecondary;
+          const fn=sec&&sec.instance.exports[name];
+          if(!fn)throw Error('split placeholder called before secondary load: '+name);
+          return fn(...a);
+         };
+        }
+        return t[name];
+       }});
+      }
+     }
+     const primary=await WebAssembly.instantiate(primaryModule,imports);
+     const secImports={};
+     for(const imp of WebAssembly.Module.imports(secondaryModule)){
+      const bag=secImports[imp.module]=secImports[imp.module]||{};
+      const value=primary.instance.exports[imp.name];
+      if(value===undefined)throw Error('secondary import not exported by primary: '+imp.module+'.'+imp.name);
+      bag[imp.name]=value;
+     }
+     const secondary=await WebAssembly.instantiate(secondaryModule,secImports);
+     globalThis.__splitSecondary=secondary;
+     globalThis.__splitInfo={primaryExports:Object.keys(primary.instance.exports).length,secondaryExports:Object.keys(secondary.instance.exports).length};
+     successCallback(primary.instance);
+    }catch(e){globalThis.__failure=String(e);log('split instantiate failed: '+e)}
+   })();
+   return {};
+  },
+  locateFile:p=>new URL('./'+variant+'/'+p,location.href).href,print:log,printErr:s=>log('stderr: '+s),
+  preRun:[m=>{if(!m.FS||!m.ENV)throw Error('FS/ENV unavailable before native main');globalThis.__preRunExports=true;
+   for(const p of ['/runtime/data','/runtime/user/mods','/runtime/user/signal-frontier','/runtime/config','/runtime/diagnostics'])m.FS.mkdirTree(p);
+   for(const f of files){const path='/runtime/'+f.path;m.FS.mkdirTree(path.slice(0,path.lastIndexOf('/')));m.FS.writeFile(path,f.bytes)}
+   m.FS.writeFile('/runtime/config/options.cfg','mods:\n  - id: signal-frontier\n    active: true\noptions:\n  mute: false\n  playIntro: false\n  lazyLoadResources: true\n  displayWidth: 640\n  displayHeight: 400\n  fullscreen: false\n  geoscapeScale: 0\n  customInitialBase: false\n');m.ENV.LANG='en_US.UTF-8';
+  }],
+  onExit:code=>{globalThis.__exit=code},onAbort:e=>{globalThis.__failure=String(e)} });
+ globalThis.__identity=identity;document.querySelector('#start').disabled=false;
+ document.querySelector('#start').onclick=()=>{document.querySelector('#start').disabled=true;document.querySelector('#canvas').focus();try{const args=['-data','/runtime/data/','-user','/runtime/user/','-config','/runtime/config/'];if(mode==='load')args.push('-load','incoming.asav');__runtime.callMain(args);}catch(e){if(__exit===null)__failure=String(e)}};
+}catch(e){__failure=String(e);log(__failure)}
+</script>
