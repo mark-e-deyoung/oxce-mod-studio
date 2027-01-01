@@ -19,3 +19,7 @@ Run log:
   feature enables to wasm-opt (run 3's strip failed validation: the
   module's trunc_sat/bulk-memory instructions are not MVP; same root
   cause as run 1's A2 failure, second site).
+- round 2, run 1: SF boot/perf harness wired (content job +
+  stage-smoke + perf-test), arms A0/A4 rebuilt for perf measurement,
+  new arms A5/A6 (initial-memory right-sizing), A7 (JSPI successor),
+  A8 (wasm-split module split).
