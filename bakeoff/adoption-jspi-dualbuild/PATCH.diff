@@ -1,0 +1,367 @@
+diff --git a/.github/workflows/source-build-preview.yml b/.github/workflows/source-build-preview.yml
+index 1cecd29..aab5b40 100644
+--- a/.github/workflows/source-build-preview.yml
++++ b/.github/workflows/source-build-preview.yml
+@@ -106,9 +106,20 @@ jobs:
+       - name: Compile stock OXCE 8.6.5 WASM from exact source
+         env:
+           OXCE_PLATFORM_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
++          OXCE_PACKAGE_ENGINE: '0'
+         run: |
+           set -o pipefail
+           bash rdte/browser-runtime/build-engine.sh "$RUNNER_TEMP/wasm" 2>&1 | tee "$RUNNER_TEMP/wasm/evidence/engine-build.log"
++      - name: Compile stock OXCE JSPI bundle (dual build, second pass)
++        env:
++          OXCE_PLATFORM_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
++          OXCE_ENGINE_FLAVOUR: jspi
++          OXCE_PACKAGE_ENGINE: '0'
++        run: |
++          set -o pipefail
++          bash rdte/browser-runtime/build-engine.sh "$RUNNER_TEMP/wasm" 2>&1 | tee "$RUNNER_TEMP/wasm/evidence/engine-build-jspi.log"
++      - name: Package stock engine (both bundles, one manifest)
++        run: python3 rdte/browser-runtime/package-engine.py "$RUNNER_TEMP/wasm/dist/stock" "$RUNNER_TEMP/wasm/evidence"
+       - name: Compile canonical ModLab WASM (six blob-asserted overlay files)
+         env:
+           OXCE_PLATFORM_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
+@@ -211,6 +222,8 @@ jobs:
+           curl -fsS http://127.0.0.1:8080/engine-smoke.html >/dev/null
+           EVIDENCE_DIR="$RUNNER_TEMP/wasm/evidence/gameplay-stock" \
+             ENGINE_VARIANT=stock node rdte/browser-runtime/browser-engine.mjs
++          EVIDENCE_DIR="$RUNNER_TEMP/wasm/evidence/gameplay-stock-jspi" \
++            ENGINE_VARIANT=stock ENGINE_BUNDLE=jspi node rdte/browser-runtime/browser-engine.mjs
+           EVIDENCE_DIR="$RUNNER_TEMP/wasm/evidence/gameplay-modlab" \
+             ENGINE_VARIANT=modlab node rdte/browser-runtime/browser-engine.mjs
+       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+diff --git a/rdte/browser-runtime/adapt-engine.py b/rdte/browser-runtime/adapt-engine.py
+index 9c7980a..77828b8 100644
+--- a/rdte/browser-runtime/adapt-engine.py
++++ b/rdte/browser-runtime/adapt-engine.py
+@@ -5,11 +5,18 @@ from pathlib import Path
+ root=Path(sys.argv[1]).resolve();out=Path(sys.argv[2]).resolve()
+ variant=sys.argv[3] if len(sys.argv)>3 else 'stock'
+ assert variant in ('stock','modlab')
++flavour=sys.argv[4] if len(sys.argv)>4 else 'asyncify'
++assert flavour in ('asyncify','jspi')
++# The two engine flavours differ only in the exception/async model the adapter
++# injects; every upstream blob guard above is flavour-independent. 'asyncify'
++# reproduces the historical adapter output byte for byte.
++exc='-fwasm-exceptions' if flavour=='jspi' else '-fexceptions'
++asyncseg='-sJSPI=1' if flavour=='jspi' else '-sASYNCIFY=1 -sASYNCIFY_STACK_SIZE=524288'
+ expected={'CMakeLists.txt':'31faa5c79397e42fcc9aa5dc8ce97ee7b102e2c2',
+  'src/CMakeLists.txt':'839f80345d3f082f68ca1f5fed2a19ece6871d2c',
+  'src/Engine/CrossPlatform.cpp':'bea3b31f0f7e96f4ce65fa84850b21d14bd910b0'}
+ if variant=='modlab':expected['src/CMakeLists.txt']='919378320a188def103045936327cfdae6e72754'
+-receipt={'upstream':'MeridianOXC/OpenXcom@668880bb756852f0734cfe92e438e400080a2f4d','variant':variant,'files':[],'platformAdapterGameplayChanges':False}
++receipt={'upstream':'MeridianOXC/OpenXcom@668880bb756852f0734cfe92e438e400080a2f4d','variant':variant,'flavour':flavour,'files':[],'platformAdapterGameplayChanges':False}
+ for path,blob in expected.items():
+  p=root/path;b=p.read_bytes();actual=hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest()
+  assert actual==blob,(path,actual,blob)
+@@ -21,8 +28,8 @@ for path,blob in expected.items():
+ if(EMSCRIPTEN)
+   add_definitions(-D__NO_OPENGL)
+   include_directories(${CMAKE_SOURCE_DIR}/libs/rapidyaml ${OXCE_DEPS}/include/SDL)
+-  set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -include ${OXCE_DEPS}/sdl12-prefix.h -fexceptions")
+-  set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -include ${OXCE_DEPS}/sdl12-prefix.h -fexceptions")
++  set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -include ${OXCE_DEPS}/sdl12-prefix.h '''+exc+'''")
++  set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -include ${OXCE_DEPS}/sdl12-prefix.h '''+exc+'''")
+   set(PKG_DEPS_LDFLAGS ${OXCE_DEPS}/lib/libSDL_image.a ${OXCE_DEPS}/lib/libSDL_mixer.a ${OXCE_DEPS}/lib/libSDL_gfx.a ${OXCE_DEPS}/lib/libOXCE_SDL12.a)
+ else()
+ '''+native+'endif()\n\n'+text[end:]
+@@ -32,7 +39,7 @@ else()
+   text=text.replace(anchor,anchor+'''
+ if(EMSCRIPTEN)
+   set_target_properties(openxcom PROPERTIES SUFFIX ".mjs")
+-  set_property(TARGET openxcom APPEND_STRING PROPERTY LINK_FLAGS " -O2 -fexceptions -sUSE_SDL=2 -sUSE_LIBPNG=1 -sUSE_LIBJPEG=1 -sUSE_ZLIB=1 -sUSE_OGG=1 -sUSE_VORBIS=1 -sASYNCIFY=1 -sASYNCIFY_STACK_SIZE=524288 -sINITIAL_MEMORY=134217728 -sALLOW_MEMORY_GROWTH=1 -sSTACK_SIZE=5242880 -sMODULARIZE=1 -sEXPORT_ES6=1 -sEXPORT_NAME=createOpenXcom -sEXIT_RUNTIME=1 -sASSERTIONS=1")
++  set_property(TARGET openxcom APPEND_STRING PROPERTY LINK_FLAGS " -O2 '''+exc+''' -sUSE_SDL=2 -sUSE_LIBPNG=1 -sUSE_LIBJPEG=1 -sUSE_ZLIB=1 -sUSE_OGG=1 -sUSE_VORBIS=1 '''+asyncseg+''' -sINITIAL_MEMORY=134217728 -sALLOW_MEMORY_GROWTH=1 -sSTACK_SIZE=5242880 -sMODULARIZE=1 -sEXPORT_ES6=1 -sEXPORT_NAME=createOpenXcom -sEXIT_RUNTIME=1 -sASSERTIONS=1")
+   target_link_options(openxcom PRIVATE [=[-sEXPORTED_RUNTIME_METHODS=["FS","callMain","ENV"]]=])
+ endif()
+ ''',1)
+@@ -47,4 +54,4 @@ endif()
+   text='// Altered platform-only Emscripten host guards; game/rules logic unchanged.\n'+text
+  p.write_text(text)
+  receipt['files'].append({'path':path,'upstreamGitBlob':blob,'beforeSha256':hashlib.sha256(b).hexdigest(),'afterSha256':hashlib.sha256(text.encode()).hexdigest()})
+-out.mkdir(parents=True,exist_ok=True);(out/'engine-platform-adapter.json').write_text(json.dumps(receipt,indent=2)+'\n')
++out.mkdir(parents=True,exist_ok=True);(out/('engine-platform-adapter.json' if flavour=='asyncify' else 'engine-platform-adapter-'+flavour+'.json')).write_text(json.dumps(receipt,indent=2)+'\n')
+diff --git a/rdte/browser-runtime/browser-engine.mjs b/rdte/browser-runtime/browser-engine.mjs
+index 51bb94c..bc2586e 100644
+--- a/rdte/browser-runtime/browser-engine.mjs
++++ b/rdte/browser-runtime/browser-engine.mjs
+@@ -6,6 +6,7 @@ import {parseAllDocuments} from 'yaml';
+ import {installAudioCapture,saveCapturedAudio} from './audio-capture.mjs';
+ const evidence=process.env.EVIDENCE_DIR;if(!evidence)throw Error('EVIDENCE_DIR required');await mkdir(evidence,{recursive:true});
+ const variant=process.env.ENGINE_VARIANT||'stock';if(!['stock','modlab'].includes(variant))throw Error('Unknown variant');
++const bundle=process.env.ENGINE_BUNDLE||'asyncify';if(!['asyncify','jspi'].includes(bundle))throw Error('Unknown bundle');
+ const results=[];
+ const liveModes=['game','load','menu-load','quit'];
+ const fixtureBytes=await readFile(new URL('./fixtures/native-strategic-save.asav',import.meta.url));
+@@ -17,14 +18,14 @@ function campaignState(save){
+  return games[0];
+ }
+ const nativeState=campaignState(fixtureBytes.toString('utf8'));
+-const browser=await chromium.launch({args:['--enable-unsafe-swiftshader']});
++const browser=await chromium.launch({args:['--enable-unsafe-swiftshader',...(bundle==='jspi'?['--enable-features=WebAssemblyJSPI']:[])]});
+ try{
+  for(const mode of variant==='stock'?['help',...liveModes]:['help',...liveModes,'validate','invalid']){
+   const page=await browser.newPage({viewport:{width:720,height:700}});const errors=[];page.on('pageerror',e=>errors.push(String(e)));
+   await installAudioCapture(page);
+   let campaign=null,audio=null;
+   try{
+-   await page.goto(`http://127.0.0.1:8080/engine-smoke.html?mode=${mode}&variant=${variant}`);
++   await page.goto(`http://127.0.0.1:8080/engine-smoke.html?mode=${mode}&variant=${variant}&bundle=${bundle}`);
+    await page.waitForFunction(()=>!document.querySelector('#start').disabled||globalThis.__failure,undefined,{timeout:120000});
+    if(await page.locator('#start').isEnabled())await page.locator('#start').click();
+    if(!liveModes.includes(mode))await page.waitForFunction(()=>globalThis.__exit!==null||globalThis.__failure,undefined,{timeout:90000});
+@@ -100,7 +101,7 @@ try{
+   if(observed.config)await writeFile(`${evidence}/engine-${mode}-options.cfg`,observed.config);
+   await page.close();
+  }
+- await writeFile(`${evidence}/browser-engine.json`,JSON.stringify({schema:1,browser:browser.version(),driver:process.version,variant,results},null,2));
++ await writeFile(`${evidence}/browser-engine.json`,JSON.stringify({schema:1,browser:browser.version(),driver:process.version,variant,bundle,results},null,2));
+  const help=results[0],game=results[1];
+  if(help.errors.length||help.observed.failure||help.observed.exit!==0||!help.observed.preRunExports||!help.observed.verifiedBlobImport||!help.observed.output.some(x=>x.includes('Usage: openxcom')))throw Error('Actual engine command-line/lifecycle did not pass');
+  if(game.errors.length||game.observed.failure||!game.campaign?.manualSave||game.observed.exit!==0||!game.audio?.nonzero||!game.observed.log?.includes('OpenXcom started successfully!')||/\[(ERROR|FATAL)\]/.test(game.observed.log))throw Error('Actual engine diagnostic campaign/save/quit journey did not pass');
+diff --git a/rdte/browser-runtime/build-engine.sh b/rdte/browser-runtime/build-engine.sh
+index e29940e..6a6e2f5 100644
+--- a/rdte/browser-runtime/build-engine.sh
++++ b/rdte/browser-runtime/build-engine.sh
+@@ -2,20 +2,31 @@
+ set -euo pipefail
+ adapter=$(cd "$(dirname "$0")" && pwd)
+ work=${1:?ABI working directory};work=$(cd "$work" && pwd)
++# Engine flavour: 'asyncify' (the default) is the historical build, unchanged.
++# 'jspi' is the second pass of the dual build: same ABI working directory,
++# flavour-scoped intermediate directories, binaries staged into dist/stock
++# under openxcom-jspi.* names, and no packaging of its own (package-engine.py
++# runs once, after both passes, and describes both bundles in one manifest).
++flavour=${OXCE_ENGINE_FLAVOUR:-asyncify}
++case "$flavour" in
++ asyncify) depsdir=deps;objdir=objects;builddir=build-engine;enginedir=engine;outmjs=openxcom.mjs;outwasm=openxcom.wasm;versiontag=-wasm-stock-668880bb;excflag=-fexceptions;;
++ jspi) depsdir=deps-jspi;objdir=objects-jspi;builddir=build-engine-jspi;enginedir=engine-jspi;outmjs=openxcom-jspi.mjs;outwasm=openxcom-jspi.wasm;versiontag=-wasm-stock-jspi-668880bb;excflag=-fwasm-exceptions;;
++ *) echo "unknown OXCE_ENGINE_FLAVOUR: $flavour" >&2;exit 2;;
++esac
+ source "$work/emsdk/emsdk_env.sh"
+ fetch(){ local repo=$1 commit=$2 folder=$3;mkdir -p "$folder";curl -fL --retry 2 --connect-timeout 20 --max-time 180 "https://github.com/$repo/archive/$commit.tar.gz" -o "$folder.tar.gz";tar -xzf "$folder.tar.gz" --strip-components=1 -C "$folder"; }
+-fetch MeridianOXC/OpenXcom 668880bb756852f0734cfe92e438e400080a2f4d "$work/source/engine"
+-bash "$adapter/check-save-precision.sh" "$work" "$work/source/engine"
++fetch MeridianOXC/OpenXcom 668880bb756852f0734cfe92e438e400080a2f4d "$work/source/$enginedir"
++bash "$adapter/check-save-precision.sh" "$work" "$work/source/$enginedir"
+ fetch libsdl-org/SDL_mixer 1a14d94ed4271e45435ecb5512d61792e1a42932 "$work/source/mixer"
+ fetch libsdl-org/SDL_image 220be3fd43a85921138072ed847b7e4bc5ad163e "$work/source/image"
+ fetch ferzkopp/SDL_gfx c99827422f775141a6bbc8668bdd730de2964be2 "$work/source/gfx"
+ python3 "$adapter/adapt-libraries.py" "$work/source" "$work/evidence"
+-deps="$work/deps";mkdir -p "$deps/include/SDL" "$deps/lib" "$work/objects"
++deps="$work/$depsdir";mkdir -p "$deps/include/SDL" "$deps/lib" "$work/$objdir"
+ cp "$work/source/sdl12/include/SDL/"*.h "$deps/include/SDL/"
+ cp "$work/source/mixer/SDL_mixer.h" "$work/source/image/SDL_image.h" "$work/source/gfx/"*.h "$deps/include/SDL/"
+ cp "$work/generated/sdl12-client-prefix.h" "$deps/sdl12-prefix.h"
+ cp "$work/generated/libOXCE_SDL12.a" "$deps/lib/"
+-flags=(-O2 -fexceptions -I"$deps/include/SDL" -include "$deps/sdl12-prefix.h")
++flags=(-O2 $excflag -I"$deps/include/SDL" -include "$deps/sdl12-prefix.h")
+ # The official Android recipes also compile these C files directly. The recorded
+ # const-correct Vorbis declaration does not change mixer or decoder function bodies.
+ # Codec switches are explicit; this first browser target supports WAV, Ogg and
+@@ -24,36 +35,39 @@ mixflags=(-DWAV_MUSIC -DOGG_MUSIC -DMID_MUSIC -DUSE_TIMIDITY_MIDI -D_GNU_SOURCE=
+ mixobjects=()
+ for src in "$work/source/mixer/"*.c "$work/source/mixer/timidity/"*.c;do
+  case "$src" in */playmus.c|*/playwave.c) continue;;esac
+- name=${src#"$work/source/mixer/"};name=${name//\//_};obj="$work/objects/mixer-${name%.c}.o"
++ name=${src#"$work/source/mixer/"};name=${name//\//_};obj="$work/$objdir/mixer-${name%.c}.o"
+  emcc "${flags[@]}" "${mixflags[@]}" -c "$src" -o "$obj";mixobjects+=("$obj")
+ done
+ emar rcs "$deps/lib/libSDL_mixer.a" "${mixobjects[@]}"
+ imageflags=(-DLOAD_JPG -DLOAD_PNG -DLOAD_BMP -DLOAD_GIF -DLOAD_LBM -DLOAD_PCX -DLOAD_PNM -DLOAD_TGA -DLOAD_XCF -DLOAD_XPM -DLOAD_XV -sUSE_LIBPNG=1 -sUSE_LIBJPEG=1 -sUSE_ZLIB=1)
+ imageobjects=()
+ for src in "$work/source/image/"IMG*.c;do
+- obj="$work/objects/image-$(basename "${src%.c}").o"
++ obj="$work/$objdir/image-$(basename "${src%.c}").o"
+  emcc "${flags[@]}" "${imageflags[@]}" -c "$src" -o "$obj";imageobjects+=("$obj")
+ done
+ emar rcs "$deps/lib/libSDL_image.a" "${imageobjects[@]}"
+ gfxobjects=()
+ for name in SDL_framerate SDL_gfxBlitFunc SDL_gfxPrimitives SDL_imageFilter SDL_rotozoom;do
+- obj="$work/objects/$name.o";emcc "${flags[@]}" -c "$work/source/gfx/$name.c" -o "$obj";gfxobjects+=("$obj")
++ obj="$work/$objdir/$name.o";emcc "${flags[@]}" -c "$work/source/gfx/$name.c" -o "$obj";gfxobjects+=("$obj")
+ done
+ emar rcs "$deps/lib/libSDL_gfx.a" "${gfxobjects[@]}"
+ if [ "${OXCE_DEPENDENCIES_ONLY:-0}" = 1 ]; then exit 0; fi
+-python3 "$adapter/adapt-engine.py" "$work/source/engine" "$work/evidence"
+-emcmake cmake -S "$work/source/engine" -B "$work/build-engine" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_FLAGS_RELEASE='-O2 -DNDEBUG' -DCMAKE_CXX_FLAGS_RELEASE='-O2 -DNDEBUG' -DBUILD_PACKAGE=OFF -DDEV_BUILD=OFF -DOXCE_DEPS="$deps" -DOPENXCOM_VERSION_GIT='-wasm-stock-668880bb'
+-cmake --build "$work/build-engine" --parallel 3
++python3 "$adapter/adapt-engine.py" "$work/source/$enginedir" "$work/evidence" stock "$flavour"
++emcmake cmake -S "$work/source/$enginedir" -B "$work/$builddir" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_FLAGS_RELEASE='-O2 -DNDEBUG' -DCMAKE_CXX_FLAGS_RELEASE='-O2 -DNDEBUG' -DBUILD_PACKAGE=OFF -DDEV_BUILD=OFF -DOXCE_DEPS="$deps" -DOPENXCOM_VERSION_GIT="$versiontag"
++cmake --build "$work/$builddir" --parallel 3
+ mkdir -p "$work/dist/stock/data" "$work/dist/stock/licenses" "$work/corresponding-source/adapter"
+-cp "$work/build-engine/bin/openxcom.mjs" "$work/build-engine/bin/openxcom.wasm" "$work/dist/stock/"
+-cp -a "$work/source/engine/bin/common" "$work/source/engine/bin/standard" "$work/dist/stock/data/"
+-cp "$work/source/engine/LICENSE.txt" "$work/dist/stock/licenses/OXCE.txt"
++cp "$work/$builddir/bin/openxcom.mjs" "$work/dist/stock/$outmjs"
++cp "$work/$builddir/bin/openxcom.wasm" "$work/dist/stock/$outwasm"
++cp -a "$work/source/$enginedir/bin/common" "$work/source/$enginedir/bin/standard" "$work/dist/stock/data/"
++cp "$work/source/$enginedir/LICENSE.txt" "$work/dist/stock/licenses/OXCE.txt"
+ for spec in 'sdl12:LICENSE.txt' 'mixer:COPYING' 'image:COPYING' 'gfx:LICENSE';do
+  folder=${spec%%:*};file=${spec#*:};cp "$work/source/$folder/$file" "$work/dist/stock/licenses/$folder.txt"
+ done
++if [ "$flavour" = asyncify ];then
+ cp "$adapter/"*.py "$adapter/"*.sh "$adapter/"*.cpp "$adapter/"*.html "$adapter/"*.mjs "$adapter/"*.json "$adapter/"*.yml "$adapter/README.md" "$work/corresponding-source/adapter/"
+ cp -a "$adapter/fixtures" "$work/corresponding-source/adapter/"
+ cp -a "$work/source" "$work/corresponding-source/"
+ if [ -d "$work/emsdk/upstream/emscripten/cache/ports" ];then cp -a "$work/emsdk/upstream/emscripten/cache/ports" "$work/corresponding-source/emscripten-ports";fi
+ tar -czf "$work/dist/stock/corresponding-source.tar.gz" -C "$work/corresponding-source" .
+-python3 "$adapter/package-engine.py" "$work/dist/stock" "$work/evidence"
++fi
++if [ "$flavour" = asyncify ] && [ "${OXCE_PACKAGE_ENGINE:-1}" = 1 ];then python3 "$adapter/package-engine.py" "$work/dist/stock" "$work/evidence";fi
+diff --git a/rdte/browser-runtime/engine-smoke.html b/rdte/browser-runtime/engine-smoke.html
+index 0aa2f3e..589ab78 100644
+--- a/rdte/browser-runtime/engine-smoke.html
++++ b/rdte/browser-runtime/engine-smoke.html
+@@ -6,14 +6,17 @@ globalThis.__output=[];globalThis.__failure=null;globalThis.__exit=null;
+ const log=(s)=>{__output.push(String(s));document.querySelector('#log').textContent=__output.join('\n')};
+ const hash=async b=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',b)),x=>x.toString(16).padStart(2,'0')).join('');
+ try{
+- const params=new URL(location.href).searchParams,mode=params.get('mode')||'game',variant=params.get('variant')||'stock';
++ const params=new URL(location.href).searchParams,mode=params.get('mode')||'game',variant=params.get('variant')||'stock',bundle=params.get('bundle')||'asyncify';
+  if(!['stock','modlab'].includes(variant)||!['help','game','load','menu-load','quit','validate','invalid'].includes(mode))throw Error('Unknown experiment');
++ if(!['asyncify','jspi'].includes(bundle))throw Error('Unknown bundle');
+  if(['validate','invalid'].includes(mode)&&variant!=='modlab')throw Error('Validation requires ModLab');
+  const identity=await (await fetch(`./${variant}/runtime-engine.json`)).json();
+- const wasm=new Uint8Array(await (await fetch(`./${variant}/openxcom.wasm`)).arrayBuffer());
+- if(await hash(wasm)!==identity.wasmSha256)throw Error('WASM digest differs');
+- const factoryBytes=await (await fetch(`./${variant}/openxcom.mjs`)).arrayBuffer();
+- if(await hash(factoryBytes)!==identity.factorySha256)throw Error('Factory digest differs');
++ const selected=identity.bundles?.find(b=>b.id===bundle);
++ if(bundle!=='asyncify'&&!selected)throw Error('Bundle is not packaged: '+bundle);
++ const wasm=new Uint8Array(await (await fetch(`./${variant}/${selected?selected.wasm:'openxcom.wasm'}`)).arrayBuffer());
++ if(await hash(wasm)!==(selected?selected.wasmSha256:identity.wasmSha256))throw Error('WASM digest differs');
++ const factoryBytes=await (await fetch(`./${variant}/${selected?selected.factory:'openxcom.mjs'}`)).arrayBuffer();
++ if(await hash(factoryBytes)!==(selected?selected.factorySha256:identity.factorySha256))throw Error('Factory digest differs');
+  const factoryURL=URL.createObjectURL(new Blob([factoryBytes],{type:'text/javascript'}));
+  const {default:createOpenXcom}=await import(factoryURL);
+  URL.revokeObjectURL(factoryURL);
+@@ -42,7 +45,7 @@ try{
+    if(mode==='invalid'){const path='/runtime/user/mods/signal-frontier/Ruleset/10-core.rul';m.FS.writeFile(path,m.FS.readFile(path,{encoding:'utf8'})+'\nitems: [\n');globalThis.__negativeFixture={path,scope:'Runtime-copy-only invalid YAML; original source bytes unchanged'}}
+   }],
+   onExit:code=>{globalThis.__exit=code},onAbort:e=>{globalThis.__failure=String(e)} });
+- globalThis.__identity=identity;document.querySelector('#start').disabled=false;
++ globalThis.__identity={...identity,bundle};document.querySelector('#start').disabled=false;
+  document.querySelector('#start').onclick=()=>{document.querySelector('#start').disabled=true;document.querySelector('#canvas').focus();try{const args=mode==='help'?['-help']:['-data','/runtime/data/','-user','/runtime/user/','-config','/runtime/config/'];if(mode==='load')args.push('-load','incoming.asav');__runtime.callMain(args);}catch(e){if(__exit===null)__failure=String(e)}};
+ }catch(e){__failure=String(e);log(__failure)}
+ </script>
+diff --git a/rdte/browser-runtime/package-engine.py b/rdte/browser-runtime/package-engine.py
+index 1a02d66..fdd1495 100644
+--- a/rdte/browser-runtime/package-engine.py
++++ b/rdte/browser-runtime/package-engine.py
+@@ -20,6 +20,16 @@ manifest={'schema':1,'variant':variant,'version':'8.6.5','upstream':{'repository
+  'imageCodecs':{'enabled':['bmp','gif','jpg','lbm','pcx','png','pnm','tga','xcf','xpm','xv'],'notEnabled':['tiff','webp']},
+  'numericSerialization':{'writer':'Existing libc++ std::to_chars shortest-roundtrip path','reader':'Existing bundled fast_float','platformFeatureDetection':'Pinned Emscripten/libc++ availability check'},
+  'qualification':{'compile':'PASS','browserEngine':'NOT_RUN','completeGame':'NOT_QUALIFIED'}}
++# Dual-build packages carry a second, JSPI-compiled bundle next to the
++# historical Asyncify one. The top-level factory/wasm pair always names the
++# Asyncify fallback; 'bundles' describes both bundles explicitly, and a
++# half-staged JSPI pair fails packaging instead of shipping silently.
++jspi_present=['openxcom-jspi.mjs' in byPath,'openxcom-jspi.wasm' in byPath]
++if any(jspi_present):
++ assert all(jspi_present),'incomplete JSPI bundle in engine package'
++ manifest['bundles']=[
++  {'id':'asyncify','asyncModel':'asyncify','adapter':'sdl12-static-native-sdl2-asyncify-charconv','factory':'openxcom.mjs','wasm':'openxcom.wasm','factorySha256':byPath['openxcom.mjs']['sha256'],'wasmSha256':byPath['openxcom.wasm']['sha256'],'completion':'onExit or onAbort; initial Asyncify callMain return is not completion'},
++  {'id':'jspi','asyncModel':'jspi','adapter':'sdl12-static-native-sdl2-jspi-charconv','factory':'openxcom-jspi.mjs','wasm':'openxcom-jspi.wasm','factorySha256':byPath['openxcom-jspi.mjs']['sha256'],'wasmSha256':byPath['openxcom-jspi.wasm']['sha256'],'completion':'onExit or onAbort; the JSPI callMain promise resolution is not completion'}]
+ if variant=='modlab':manifest['instrumentation']=json.loads((root/'modlab-overlay.json').read_text())
+ (root/'runtime-engine.json').write_text(json.dumps(manifest,indent=2)+'\n')
+ (evidence/'runtime-engine.json').write_text(json.dumps(manifest,indent=2)+'\n')
+diff --git a/rdte/runtime-host/app.mjs b/rdte/runtime-host/app.mjs
+index dd033de..44f8e2f 100644
+--- a/rdte/runtime-host/app.mjs
++++ b/rdte/runtime-host/app.mjs
+@@ -410,6 +410,29 @@ function syncSaves() {
+   return pendingSync;
+ }
+ 
++// A dual-build engine package carries two bundles of the same engine: the
++// historical Asyncify build and a JSPI build. The JSPI bundle is selected
++// only when the browser exposes the JSPI surface (WebAssembly.Suspending and
++// WebAssembly.promising); every other browser keeps the Asyncify fallback.
++// No user-agent sniffing. The selection rewrites the entry's factory/wasm
++// references and the identity digests together, before prepareRuntime and
++// the session factory checks consume them, so every downstream digest check
++// runs against the bundle actually launched and the session receipt names
++// it. Packages without a bundle list are left exactly as they were.
++function selectEngineBundle(engine) {
++  if (!Array.isArray(engine.bundles) || !Array.isArray(engine.identity?.bundles)) return;
++  const jspi = typeof WebAssembly !== 'undefined' &&
++    typeof WebAssembly.Suspending === 'function' && typeof WebAssembly.promising === 'function';
++  const wanted = jspi ? 'jspi' : 'asyncify';
++  const reference = engine.bundles.find(bundle => bundle.id === wanted);
++  const identity = engine.identity.bundles.find(bundle => bundle.id === wanted);
++  if (!reference || !identity) return;
++  engine.factory = reference.factory; engine.wasm = reference.wasm;
++  engine.identity.factorySha256 = identity.factorySha256;
++  engine.identity.wasmSha256 = identity.wasmSha256;
++  engine.identity.bundle = wanted;
++}
++
+ async function prepare(engineId, requestedMode, { resumeSelection = null, local = null } = {}) {
+   if (isBusy() || !launchReady || launchIntent && launchIntent.mode !== requestedMode) return;
+   clearError(); preparing = true; mode = requestedMode; controls(); feedback.begin();
+@@ -444,6 +467,7 @@ async function prepare(engineId, requestedMode, { resumeSelection = null, local
+     const entry = release.engines.find(item => item.id === engineId);
+     const engineBase = new URL('./', localURL(entry.manifest.url));
+     const engine = await checkedJSON(entry.manifest);
++    selectEngineBundle(engine);
+     const saves = await selectedSaves(sessionNamespace);
+     sessionHashes = new Map(saves.map(file => [file.path, file.sha256]));
+     feedback.phase('Loading and checking game resources…');
+diff --git a/rdte/runtime-host/package-app.mjs b/rdte/runtime-host/package-app.mjs
+index 8a67867..291895c 100644
+--- a/rdte/runtime-host/package-app.mjs
++++ b/rdte/runtime-host/package-app.mjs
+@@ -104,7 +104,17 @@ for (const directory of config.engineDirectories) {
+   }
+   await emit(`engines/${raw.variant}/source-manifest.json`, manifestBytes);
+   const reference = file => ({ url: file.path, sha256: file.sha256, size: file.bytes.length });
++  let bundles;
++  if (raw.bundles !== undefined) {
++    if (!Array.isArray(raw.bundles) || !raw.bundles.length) throw new Error('Invalid engine bundle list');
++    bundles = raw.bundles.map(bundle => {
++      if (!bundle.id || !byPath.has(bundle.factory) || !byPath.has(bundle.wasm)) throw new Error('Engine bundle files are absent');
++      if (byPath.get(bundle.factory).sha256 !== bundle.factorySha256 || byPath.get(bundle.wasm).sha256 !== bundle.wasmSha256) throw new Error('Engine bundle identity mismatch');
++      return { id: bundle.id, asyncModel: bundle.asyncModel, factory: reference(byPath.get(bundle.factory)), wasm: reference(byPath.get(bundle.wasm)) };
++    });
++  }
+   const entry = { identity, factory: reference(byPath.get(raw.factory)), wasm: reference(byPath.get(raw.wasm)),
++    ...(bundles ? { bundles } : {}),
+     resources: resources.map(file => ({ path: file.path, ...reference(file) })) };
+   const manifest = await emitJSON(`engines/${raw.variant}/engine-entry.json`, entry);
+   engines.push({ id: raw.variant, manifest });
+diff --git a/scripts/source-build-preview.py b/scripts/source-build-preview.py
+index e5fb8c9..95a6aeb 100644
+--- a/scripts/source-build-preview.py
++++ b/scripts/source-build-preview.py
+@@ -102,6 +102,18 @@ def engine_receipt(dist, variant):
+         "resourceTreeSha256": manifest["resourceTreeSha256"],
+         "manifestSha256": sha256(root / "runtime-engine.json"),
+     }
++    if "bundles" in manifest:
++        bundle_receipts = []
++        for bundle in manifest["bundles"]:
++            require(bundle["wasm"] in files and bundle["factory"] in files,
++                    f"{variant}: bundle files absent: {bundle['id']}")
++            require(files[bundle["wasm"]]["sha256"] == bundle["wasmSha256"],
++                    f"{variant}: bundle wasm pin mismatch: {bundle['id']}")
++            require(files[bundle["factory"]]["sha256"] == bundle["factorySha256"],
++                    f"{variant}: bundle factory pin mismatch: {bundle['id']}")
++            bundle_receipts.append({"id": bundle["id"], "asyncModel": bundle["asyncModel"],
++                                    "wasm": files[bundle["wasm"]], "factory": files[bundle["factory"]]})
++        receipt["bundles"] = bundle_receipts
+     if variant == "modlab":
+         overlay = manifest["instrumentation"]
+         require(overlay["commit"] == MODLAB_COMMIT, "modlab: overlay is not the canonical commit")
+@@ -147,6 +159,10 @@ def receipt(content, dist, stage, output, expected_commit):
+         wasm = staged[f"preview/engines/{engine['variant']}/openxcom.wasm"]
+         require(wasm["sha256"] == engine["wasm"]["sha256"] and wasm["size"] == engine["wasm"]["size"],
+                 f"staged {engine['variant']} wasm differs from dist")
++        for bundle in engine.get("bundles", []):
++            staged_wasm = staged[f"preview/engines/{engine['variant']}/{bundle['wasm']['path']}"]
++            require(staged_wasm["sha256"] == bundle["wasm"]["sha256"] and staged_wasm["size"] == bundle["wasm"]["size"],
++                    f"staged {engine['variant']} bundle {bundle['id']} wasm differs from dist")
+     result = {
+         "format": "oxce-mod-studio/source-build-receipt/v1",
+         "deployment": "NOT_DEPLOYED",

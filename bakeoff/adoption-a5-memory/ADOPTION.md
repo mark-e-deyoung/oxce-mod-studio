@@ -82,3 +82,22 @@ returns 403 on every write surface probed, and on private-repo reads:
    (Battlescape bound above); if a Battlescape save fixture is created,
    re-run the bake-off harness scenario against it and record the
    result here.
+
+## Sequencing note (added 2027-01-01, with the JSPI dual-build package)
+
+The JSPI dual-build adoption (`bakeoff/adoption-jspi-dualbuild/`,
+owner-approved the same day) stacks on top of this package: **apply
+this patch first, then the JSPI package's patch** — the JSPI patch is
+written against the post-A5 `adapt-engine.py` (blob `9c7980a0…`) and
+refuses a pre-A5 tree. This patch remains independently appliable and
+is **not subsumed**: if the JSPI adoption were abandoned in review,
+this patch still lands alone with its full effect. After both patches,
+this change is exactly the dual build's fallback bundle (Asyncify +
+128 MiB/growth); the JSPI bundle carries the same memory settings.
+Also superseded since this note was first written: the Battlescape
+save fixture whose absence bounded the evidence above now exists
+(`bakeoff/fixtures/native-battle-save.asav`, bake-off round 3), and
+the SemperSupra token probe on the evening of 2027-01-01 found the
+write routes working again — see the JSPI package's Token probe
+section. Both adoptions are landable in one sitting on the owner's
+word.
