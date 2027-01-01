@@ -71,25 +71,30 @@ try{
        bag[imp.name]=(...a)=>{
         globalThis.__splitStubCalls.push(imp.module+'.'+imp.name);
         const sec=globalThis.__splitSecondary;
-        const fn=sec&&sec.instance.exports[imp.name];
+        const fn=sec&&sec.exports[imp.name];
         if(!fn)throw Error('split placeholder called before secondary load: '+imp.name);
         return fn(...a);
        };
       }
      }
+     // WebAssembly.instantiate on a compiled MODULE resolves to the
+     // instance itself, not a {module, instance} pair (that pair is
+     // what instantiate on BYTES returns). The run 2/3 host read
+     // .instance.exports off the instance and died with "Cannot read
+     // properties of undefined (reading 'exports')".
      const primary=await WebAssembly.instantiate(primaryModule,imports);
-     globalThis.__wasmInstance=primary.instance;
+     globalThis.__wasmInstance=primary;
      const secImports={};
      for(const imp of WebAssembly.Module.imports(secondaryModule)){
       const bag=secImports[imp.module]=secImports[imp.module]||{};
-      const value=primary.instance.exports[imp.name];
+      const value=primary.exports[imp.name];
       if(value===undefined)throw Error('secondary import not exported by primary: '+imp.module+'.'+imp.name);
       bag[imp.name]=value;
      }
      const secondary=await WebAssembly.instantiate(secondaryModule,secImports);
      globalThis.__splitSecondary=secondary;
-     globalThis.__splitInfo={primaryExports:Object.keys(primary.instance.exports).length,secondaryExports:Object.keys(secondary.instance.exports).length};
-     successCallback(primary.instance);
+     globalThis.__splitInfo={primaryExports:Object.keys(primary.exports).length,secondaryExports:Object.keys(secondary.exports).length};
+     successCallback(primary);
     }catch(e){globalThis.__failure=String(e);log('split instantiate failed: '+e)}
    })();
    return {};

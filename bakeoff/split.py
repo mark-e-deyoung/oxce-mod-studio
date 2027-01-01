@@ -363,7 +363,19 @@ def main():
                     "name and classification would be blind")
     name_to_idx = {nm: idx for idx, nm in names.items()}
     wat = work / "module.wat"
-    proc = run(["wasm2wat", "--enable-all", str(wasm_path), "-o", str(wat)])
+    # Numeric mode first: with --no-names every function reference in
+    # the WAT is a bare index, so call targets resolve positionally
+    # against the name section instead of by name matching. Name
+    # matching proved lossy on this module (round-2 run 3: 33,086
+    # edges resolved but 149,883 name references unresolved, so the
+    # reachability closure was partial). Classification still uses
+    # the binary name section, keyed by the same indices.
+    wat_mode = "no-names (numeric indices)"
+    proc = run(["wasm2wat", "--enable-all", "--no-names",
+                str(wasm_path), "-o", str(wat)])
+    if proc.returncode != 0:
+        wat_mode = "name-section names (--no-names unsupported, fallback)"
+        proc = run(["wasm2wat", "--enable-all", str(wasm_path), "-o", str(wat)])
     if proc.returncode != 0:
         return fail(f"wasm2wat failed: {proc.stderr.strip()[-400:]}")
     func_count, exports, address_taken, edges, diag = parse_wat_graph(wat, name_to_idx)
@@ -373,6 +385,7 @@ def main():
         "exports": len(exports),
         "addressTaken": len(address_taken),
         "edges": sum(len(v) for v in edges.values()),
+        "watMode": wat_mode,
         **diag,
     }
     total_edges = sum(len(v) for v in edges.values())

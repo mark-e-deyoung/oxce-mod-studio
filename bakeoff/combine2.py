@@ -94,6 +94,16 @@ def verdict(arm_id, arm, perf, base_perf):
         if raf and base_raf:
             notes.append(f"scenario rAF mean {raf:.2f} ms vs baseline {base_raf:.2f} ms "
                          f"({pct(raf - base_raf, base_raf)})")
+        elif scen.get("framesChanged") is not None:
+            # The engine's main loop is not requestAnimationFrame-driven
+            # in this build (rAF counters read zero on every arm,
+            # baseline included), so the frame evidence is the canvas
+            # frame-change count over the idle window.
+            base_frames = ((base_perf or {}).get("scenario") or {}).get("framesChanged")
+            notes.append(f"canvas frame changes {scen.get('framesChanged')} "
+                         f"vs baseline {base_frames} over the idle window "
+                         f"(rAF instrumentation inert on this engine build); "
+                         f"size-neutral, no runtime case established")
         else:
             notes.append("scenario frame proxy NOT_RUN")
     if arm_id == "A7":
